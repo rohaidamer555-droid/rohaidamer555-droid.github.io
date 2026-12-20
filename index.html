@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101416">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="My Quran">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>My Quran</title>
+<style>
+@font-face{font-family:'Amiri Quran';src:url(amiri-quran.woff2) format('woff2');font-display:block}
+@font-face{font-family:Amiri;font-weight:700;src:url(amiri-bold-ar.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Amiri;font-weight:700;src:url(amiri-bold-lat.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
+:root{color-scheme:light dark;
+--bg:light-dark(#fdfcf9,#101416);--card:light-dark(#ffffff,#161c1f);--ink:light-dark(#1a1a1a,#ece8df);
+--soft:light-dark(#6b6a66,#9aa3a6);--line:light-dark(#ebe7dd,#253035);--gold:light-dark(#9c7a2b,#d4b25e);--hl:light-dark(#fbf3dc,#2a2717)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,'Segoe UI',sans-serif}
+button{font:inherit;color:inherit}
+.wrap{max-width:640px;margin:0 auto;padding:0 max(4vw,16px)}
+header{text-align:center;padding:calc(30px + env(safe-area-inset-top)) 0 10px}
+header .ar{font:400 46px/1.6 'Amiri Quran',serif;color:var(--gold)}
+header h1{font:700 30px/1.1 Amiri,serif;margin:0}
+header p{margin:6px 0 0;color:var(--soft);font-size:14px}
+.note{margin:16px 0 0;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;font-size:14px;color:var(--soft);text-align:center}
+.note b{color:var(--ink)}
+.list{margin:18px 0 0;display:grid;gap:12px}
+.s{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;text-decoration:none;color:inherit;transition:background .2s}
+.s:hover{background:var(--hl)}
+.s:focus-visible,.btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.s .en{font:700 19px/1.2 Amiri,serif}
+.s .en small{font:400 14px system-ui,sans-serif;color:var(--soft);margin-left:6px}
+.s .ar{grid-row:span 2;font:400 30px/1.6 'Amiri Quran',serif;color:var(--gold);direction:rtl}
+.s .meta{font-size:13px;color:var(--soft)}
+.s .meta .go{color:var(--gold);font-weight:600}
+.row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap;grid-column:1/-1}
+.btn{min-height:36px;padding:0 12px;border:1px solid var(--line);background:var(--bg);border-radius:18px;cursor:pointer;font-size:13px;white-space:nowrap}
+.btn[disabled]{opacity:.6;cursor:default}
+.ok{font-size:13px;color:var(--gold);font-weight:600}
+.prog{flex:1;min-width:80px;height:6px;border-radius:3px;background:var(--line);overflow:hidden;display:none}.prog i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
+.all{display:flex;justify-content:center;margin-top:14px;gap:10px;align-items:center;flex-wrap:wrap}
+.all .btn{min-height:42px;font-size:14px;padding:0 16px}
+footer{color:var(--soft);font-size:13px;text-align:center;padding:30px 0 calc(30px + env(safe-area-inset-bottom))}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="ar">القُرْآنُ الكَرِيم</div>
+  <h1>My Quran</h1>
+  <p>Tap a surah to read · tap any word to hear it</p>
+  <div class="note" id="note" hidden></div>
+  <div class="all" id="allBox" hidden><button class="btn" id="allBtn"></button><span class="ok" id="allMsg"></span></div>
+</header>
+<main class="wrap"><div class="list" id="list"></div></main>
+<footer class="wrap">Arabic text and word-by-word data: Quran.com · Recitation: Mishary Rashid Alafasy · Transliteration and meaning: AlQuran.cloud</footer>
+<script>
+{
+const S=[
+ {p:'quran-chapter-2-',ar:'البَقَرَة',en:'Al-Baqarah',mean:'The Cow',n:2,v:286,json:'baqarah.json',k:'baq',b:15,mb:85},
+ {p:'surahkahf',ar:'الكَهْف',en:'Al-Kahf',mean:'The Cave',n:18,v:110,json:'kahf.json',k:'kahf',b:6,mb:27},
+ {p:'surahmaryam',ar:'مَرْيَم',en:'Maryam',mean:'Mary',n:19,v:98,json:'maryam.json',k:'mar',b:5,mb:17},
+ {p:'surahyaseen',ar:'يسٓ',en:'Yaseen',mean:'Ya Sin',n:36,v:83,json:'yaseen.json',k:'yas',b:5,mb:13},
+ {p:'surahrahman',ar:'الرَّحْمَٰن',en:'Ar-Rahman',mean:'The Most Merciful',n:55,v:78,json:'rahman.json',k:'rah',b:4,mb:8},
+ {p:'surahwaqiah',ar:'الوَاقِعَة',en:"Al-Waqi'ah",mean:'The Inevitable Event',n:56,v:96,json:'waqiah.json',k:'waq',b:5,mb:9},
+ {p:'surahmulk',ar:'المُلْك',en:'Al-Mulk',mean:'The Sovereignty',n:67,v:30,json:'mulk.json',k:'mulk',b:2,mb:6}
+];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const spot=k=>{try{return JSON.parse(localStorage.getItem(k+'-spot'))||0}catch(e){return 0}};
+const base=s=>'/'+s.p+'/';
+const shell=s=>[base(s),base(s)+'index.html',base(s)+s.json,base(s)+'amiri-quran.woff2',base(s)+'amiri-bold-ar.woff2',base(s)+'amiri-bold-lat.woff2',base(s)+'icon-180.png',base(s)+'manifest.webmanifest'];
+const audio=s=>{const a=[];for(let i=0;i<s.b;i++)a.push(base(s)+'v'+i+'.mp3',base(s)+'w'+i+'.mp3');return a};
+const offline=('serviceWorker' in navigator)&&!!window.caches;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const canSave=offline&&!(isIOS&&!standalone);
+
+$('list').innerHTML=S.map((s,i)=>{const sp=spot(s.k);return `<div class="s" data-i="${i}">
+<a href="${base(s)}${sp>1?'#v'+sp:''}" style="display:contents;color:inherit;text-decoration:none">
+<div class="en">${esc(s.en)}<small>${esc(s.mean)}</small></div><div class="ar">${esc(s.ar)}</div>
+<div class="meta">Surah ${s.n} · ${s.v} verses${sp>1?` · <span class="go">continue at verse ${sp}</span>`:''}</div></a>
+${canSave?`<div class="row"><button class="btn save">Save offline (${s.mb} MB)</button><span class="ok" hidden></span><div class="prog"><i></i></div></div>`:''}</div>`}).join('');
+
+async function status(s){
+  const c=await caches.open(s.k+'-audio-v1');let have=0;
+  for(const f of audio(s))if(await c.match(f))have++;
+  return have;
+}
+async function save(s,card,tick){
+  const btn=card.querySelector('.save'),ok=card.querySelector('.ok'),bar=card.querySelector('.prog'),fill=bar.querySelector('i');
+  btn.disabled=true;bar.style.display='block';ok.hidden=true;
+  try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}
+  const sc=await caches.open(s.k+'-shell'),ac=await caches.open(s.k+'-audio-v1');
+  const files=audio(s);let done=0;
+  const show=()=>{fill.style.width=(done/files.length*100)+'%';btn.textContent=`Saving… ${done} of ${files.length}`};show();
+  try{
+    for(const f of shell(s)){const r=await fetch(f,{cache:'reload'});if(r.ok)await sc.put(f,r)}
+    for(const f of files){if(!(await ac.match(f))){const r=await fetch(f,{cache:'reload'});if(!r.ok)throw 0;await ac.put(f,r)}done++;show();tick&&tick()}
+    mark(card,true);return true;
+  }catch(e){btn.disabled=false;btn.textContent='Continue saving';bar.style.display='none';return false}
+}
+function mark(card,saved,have,total){
+  const btn=card.querySelector('.save'),ok=card.querySelector('.ok'),bar=card.querySelector('.prog');
+  bar.style.display='none';
+  if(saved){btn.hidden=true;ok.hidden=false;ok.textContent='✓ Saved offline'}
+  else if(have){btn.textContent=`Finish saving (${have} of ${total})`}
+}
+async function init(){
+  if(!offline)return;
+  if(!canSave){const n=$('note');n.hidden=false;n.innerHTML='To read without internet: tap <b>Share</b> → <b>Add to Home Screen</b>, open <b>My Quran</b> from its new icon, and save the surahs there.';return}
+  const cards=[...document.querySelectorAll('.s')];let missing=0,missMB=0;
+  for(const card of cards){
+    const s=S[+card.dataset.i],have=await status(s),total=s.b*2;
+    if(have===total)mark(card,true);else{mark(card,false,have,total);missing++;missMB+=s.mb}
+    card.querySelector('.save').onclick=e=>{e.preventDefault();save(s,card).then(refreshAll)};
+  }
+  refreshAll();
+}
+async function refreshAll(){
+  const left=[];for(const card of document.querySelectorAll('.s')){if(!card.querySelector('.save').hidden)left.push(card)}
+  const box=$('allBox'),btn=$('allBtn'),msg=$('allMsg');box.hidden=false;
+  if(!left.length){btn.hidden=true;msg.textContent='✓ All surahs saved. Works without internet.';return}
+  const mb=left.reduce((t,c)=>t+S[+c.dataset.i].mb,0);
+  btn.hidden=false;msg.textContent='';btn.disabled=false;btn.textContent=`Save all for offline (${mb} MB, use Wi-Fi)`;
+  btn.onclick=async()=>{btn.disabled=true;btn.textContent='Saving all…';for(const c of left){if(!(await save(S[+c.dataset.i],c))){msg.textContent='Stopped. Check Wi-Fi and try again.';break}}refreshAll()};
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{});
+init().catch(()=>{});
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+}
+</script>
+</body>
+</html>
