@@ -2,7 +2,7 @@
 // Each surah keeps its own saved copies (e.g. 'kahf-shell', 'kahf-audio-v1'); this worker reads from all of them.
 const HOME='home-shell';
 const CORE=['/','/index.html','/amiri-quran.woff2','/amiri-bold-ar.woff2','/amiri-bold-lat.woff2','/icon-180.png','/icon-192.png','/manifest.webmanifest'];
-const SURAH={'quran-chapter-2-':'baq','surahkahf':'kahf','surahmaryam':'mar','surahyaseen':'yas','surahrahman':'rah','surahwaqiah':'waq','surahmulk':'mulk'};
+const SURAH={'surahfatiha':'fat','quran-chapter-2-':'baq','surahkahf':'kahf','surahmaryam':'mar','surahyaseen':'yas','surahrahman':'rah','surahwaqiah':'waq','surahmulk':'mulk'};
 self.addEventListener('install',e=>{e.waitUntil(caches.open(HOME).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(self.clients.claim())});
 self.addEventListener('fetch',e=>{
@@ -15,6 +15,12 @@ self.addEventListener('fetch',e=>{
   const store=k?k+'-shell':HOME;
   if(k&&/\.mp3$/.test(url.pathname)){
     e.respondWith(caches.match(req,{ignoreSearch:true}).then(hit=>hit||fetch(req).then(r=>{if(r.ok&&r.status===200){const cp=r.clone();caches.open(k+'-audio-v1').then(c=>c.put(url.pathname,cp))}return r})));
+    return;
+  }
+  if(req.mode==='navigate'){
+    // pages: fresh when online (so new surahs show at once), saved copy when offline
+    e.respondWith(fetch(req).then(r=>{if(r.ok&&r.status===200){const cp=r.clone();caches.open(store).then(c=>c.put(req,cp))}return r})
+      .catch(()=>caches.match(req,{ignoreSearch:true}).then(hit=>hit||caches.match(k?'/'+top+'/index.html':'/index.html'))));
     return;
   }
   e.respondWith(caches.match(req,{ignoreSearch:true}).then(hit=>{
