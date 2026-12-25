@@ -58,26 +58,26 @@ footer{color:var(--soft);font-size:13px;text-align:center;padding:30px 0 calc(30
   <div class="all" id="allBox" hidden><button class="btn" id="allBtn"></button><span class="ok" id="allMsg"></span></div>
 </header>
 <main class="wrap"><div class="list" id="list"></div></main>
-<footer class="wrap">Arabic text and word-by-word data: Quran.com · Recitation: Mishary Rashid Alafasy · Transliteration and meaning: AlQuran.cloud</footer>
+<footer class="wrap">Arabic text and word-by-word data: Quran.com · Recitation: Mishary Rashid Alafasy · English audio: Ibrahim Walk · Urdu audio: Shamshad Ali Khan · Transliteration and meaning: AlQuran.cloud</footer>
 <script>
 {
 const S=[
- {p:'surahfatiha',ar:'الفَاتِحَة',en:'Al-Fatiha',mean:'The Opening',n:1,v:7,json:'fatiha.json',k:'fat',b:1,mb:1},
- {p:'quran-chapter-2-',ar:'البَقَرَة',en:'Al-Baqarah',mean:'The Cow',n:2,v:286,json:'baqarah.json',k:'baq',b:15,mb:85},
- {p:'surahkahf',ar:'الكَهْف',en:'Al-Kahf',mean:'The Cave',n:18,v:110,json:'kahf.json',k:'kahf',b:6,mb:27},
- {p:'surahmaryam',ar:'مَرْيَم',en:'Maryam',mean:'Mary',n:19,v:98,json:'maryam.json',k:'mar',b:5,mb:17},
- {p:'surahyaseen',ar:'يسٓ',en:'Yaseen',mean:'Ya Sin',n:36,v:83,json:'yaseen.json',k:'yas',b:5,mb:13},
- {p:'surahrahman',ar:'الرَّحْمَٰن',en:'Ar-Rahman',mean:'The Most Merciful',n:55,v:78,json:'rahman.json',k:'rah',b:4,mb:8},
- {p:'surahwaqiah',ar:'الوَاقِعَة',en:"Al-Waqi'ah",mean:'The Inevitable Event',n:56,v:96,json:'waqiah.json',k:'waq',b:5,mb:9},
- {p:'surahmulk',ar:'المُلْك',en:'Al-Mulk',mean:'The Sovereignty',n:67,v:30,json:'mulk.json',k:'mulk',b:2,mb:6},
- {p:'surahmuzzammil',ar:'المُزَّمِّل',en:'Al-Muzzammil',mean:'The Enwrapped One',n:73,v:20,json:'muzzammil.json',k:'muz',b:1,mb:3}
+ {p:'surahfatiha',ar:'الفَاتِحَة',en:'Al-Fatiha',mean:'The Opening',n:1,v:7,json:'fatiha.json',k:'fat',b:1,t:1,mb:1},
+ {p:'quran-chapter-2-',ar:'البَقَرَة',en:'Al-Baqarah',mean:'The Cow',n:2,v:286,json:'baqarah.json',k:'baq',b:15,t:8,mb:129},
+ {p:'surahkahf',ar:'الكَهْف',en:'Al-Kahf',mean:'The Cave',n:18,v:110,json:'kahf.json',k:'kahf',b:6,t:3,mb:38},
+ {p:'surahmaryam',ar:'مَرْيَم',en:'Maryam',mean:'Mary',n:19,v:98,json:'maryam.json',k:'mar',b:5,t:3,mb:23},
+ {p:'surahyaseen',ar:'يسٓ',en:'Yaseen',mean:'Ya Sin',n:36,v:83,json:'yaseen.json',k:'yas',b:5,t:3,mb:18},
+ {p:'surahrahman',ar:'الرَّحْمَٰن',en:'Ar-Rahman',mean:'The Most Merciful',n:55,v:78,json:'rahman.json',k:'rah',b:4,t:2,mb:11},
+ {p:'surahwaqiah',ar:'الوَاقِعَة',en:"Al-Waqi'ah",mean:'The Inevitable Event',n:56,v:96,json:'waqiah.json',k:'waq',b:5,t:3,mb:11},
+ {p:'surahmulk',ar:'المُلْك',en:'Al-Mulk',mean:'The Sovereignty',n:67,v:30,json:'mulk.json',k:'mulk',b:2,t:1,mb:8},
+ {p:'surahmuzzammil',ar:'المُزَّمِّل',en:'Al-Muzzammil',mean:'The Enwrapped One',n:73,v:20,json:'muzzammil.json',k:'muz',b:1,t:1,mb:5}
 ];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const spot=k=>{try{return JSON.parse(localStorage.getItem(k+'-spot'))||0}catch(e){return 0}};
 const base=s=>'/'+s.p+'/';
-const shell=s=>[base(s),base(s)+'index.html',base(s)+s.json,base(s)+'amiri-quran.woff2',base(s)+'amiri-bold-ar.woff2',base(s)+'amiri-bold-lat.woff2',base(s)+'icon-180.png',base(s)+'manifest.webmanifest'];
-const audio=s=>{const a=[];for(let i=0;i<s.b;i++)a.push(base(s)+'v'+i+'.mp3',base(s)+'w'+i+'.mp3');return a};
+const shell=s=>[base(s),base(s)+'index.html',base(s)+s.json,base(s)+'tr.json',base(s)+'amiri-quran.woff2',base(s)+'amiri-bold-ar.woff2',base(s)+'amiri-bold-lat.woff2',base(s)+'icon-180.png',base(s)+'manifest.webmanifest'];
+const audio=s=>{const a=[];for(let i=0;i<s.b;i++)a.push(base(s)+'v'+i+'.mp3',base(s)+'w'+i+'.mp3');for(let i=0;i<s.t;i++)a.push(base(s)+'e'+i+'.mp3',base(s)+'u'+i+'.mp3');return a};
 const offline=('serviceWorker' in navigator)&&!!window.caches;
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -118,7 +118,7 @@ async function init(){
   if(!canSave){const n=$('note');n.hidden=false;n.innerHTML='To read without internet: tap <b>Share</b> → <b>Add to Home Screen</b>, open <b>My Quran</b> from its new icon, and save the surahs there.';return}
   const cards=[...document.querySelectorAll('.s')];let missing=0,missMB=0;
   for(const card of cards){
-    const s=S[+card.dataset.i],have=await status(s),total=s.b*2;
+    const s=S[+card.dataset.i],have=await status(s),total=audio(s).length;
     if(have===total)mark(card,true);else{mark(card,false,have,total);missing++;missMB+=s.mb}
     card.querySelector('.save').onclick=e=>{e.preventDefault();save(s,card).then(refreshAll)};
   }
