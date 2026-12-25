@@ -38,6 +38,12 @@ header p{margin:6px 0 0;color:var(--soft);font-size:14px}
 .s .ar{grid-row:span 2;font:400 30px/1.6 'Amiri Quran',serif;color:var(--gold);direction:rtl}
 .s .meta{font-size:13px;color:var(--soft)}
 .s .meta .go{color:var(--gold);font-weight:600}
+.grp:hover{background:var(--card)}
+.ten{grid-column:1/-1;margin:14px -16px -14px;border-top:1px solid var(--line)}
+.ten a{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 16px;text-decoration:none;color:inherit}
+.ten a+a{border-top:1px solid var(--line)}.ten a:last-child{border-radius:0 0 15px 15px}
+.ten a:hover{background:var(--hl)}.ten a:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.ten .en{font-size:18px}.ten .ar{font-size:27px;white-space:nowrap;position:relative;top:-4px}
 .row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap;grid-column:1/-1}
 .btn{min-height:36px;padding:0 12px;border:1px solid var(--line);background:var(--bg);border-radius:18px;cursor:pointer;font-size:13px;white-space:nowrap}
 .btn[disabled]{opacity:.6;cursor:default}
@@ -70,24 +76,39 @@ const S=[
  {p:'surahrahman',ar:'الرَّحْمَٰن',en:'Ar-Rahman',mean:'The Most Merciful',n:55,v:78,json:'rahman.json',k:'rah',b:4,t:2,mb:11},
  {p:'surahwaqiah',ar:'الوَاقِعَة',en:"Al-Waqi'ah",mean:'The Inevitable Event',n:56,v:96,json:'waqiah.json',k:'waq',b:5,t:3,mb:11},
  {p:'surahmulk',ar:'المُلْك',en:'Al-Mulk',mean:'The Sovereignty',n:67,v:30,json:'mulk.json',k:'mulk',b:2,t:1,mb:8},
- {p:'surahmuzzammil',ar:'المُزَّمِّل',en:'Al-Muzzammil',mean:'The Enwrapped One',n:73,v:20,json:'muzzammil.json',k:'muz',b:1,t:1,mb:5}
+ {p:'surahmuzzammil',ar:'المُزَّمِّل',en:'Al-Muzzammil',mean:'The Enwrapped One',n:73,v:20,json:'muzzammil.json',k:'muz',b:1,t:1,mb:5},
+ // the last ten surahs share one page and one download: [number, name, Arabic, meaning, verses]
+ {p:'shortsurahs',k:'short',b:1,t:1,mb:5,list:[
+  [105, "Al-Fil", "الفِيل", "The Elephant", 5],
+  [106, "Quraysh", "قُرَيْش", "The Tribe of Quraysh", 4],
+  [107, "Al-Ma'un", "المَاعُون", "Small Kindnesses", 7],
+  [108, "Al-Kawthar", "الكَوْثَر", "Abundance", 3],
+  [109, "Al-Kafirun", "الكَافِرُون", "The Disbelievers", 6],
+  [110, "An-Nasr", "النَّصْر", "Divine Help", 3],
+  [111, "Al-Masad", "المَسَد", "The Palm Fibre, also called Al-Lahab", 5],
+  [112, "Al-Ikhlas", "الإِخْلَاص", "Sincerity", 4],
+  [113, "Al-Falaq", "الفَلَق", "The Daybreak", 5],
+  [114, "An-Nas", "النَّاس", "Mankind", 6]]}
 ];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const spot=k=>{try{return JSON.parse(localStorage.getItem(k+'-spot'))||0}catch(e){return 0}};
 const base=s=>'/'+s.p+'/';
-const shell=s=>[base(s),base(s)+'index.html',base(s)+s.json,base(s)+'tr.json',base(s)+'amiri-quran.woff2',base(s)+'amiri-bold-ar.woff2',base(s)+'amiri-bold-lat.woff2',base(s)+'icon-180.png',base(s)+'manifest.webmanifest'];
+const shell=s=>s.list?[base(s),base(s)+'index.html']:[base(s),base(s)+'index.html',base(s)+s.json,base(s)+'tr.json',base(s)+'amiri-quran.woff2',base(s)+'amiri-bold-ar.woff2',base(s)+'amiri-bold-lat.woff2',base(s)+'icon-180.png',base(s)+'manifest.webmanifest'];
 const audio=s=>{const a=[];for(let i=0;i<s.b;i++)a.push(base(s)+'v'+i+'.mp3',base(s)+'w'+i+'.mp3');for(let i=0;i<s.t;i++)a.push(base(s)+'e'+i+'.mp3',base(s)+'u'+i+'.mp3');return a};
 const offline=('serviceWorker' in navigator)&&!!window.caches;
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const canSave=offline&&!(isIOS&&!standalone);
 
-$('list').innerHTML=S.map((s,i)=>{const sp=spot(s.k);return `<div class="s" data-i="${i}">
+const saveRow=s=>canSave?`<div class="row"><button class="btn save">Save offline (${s.mb} MB)</button><span class="ok" hidden></span><div class="prog"><i></i></div></div>`:'';
+const group=(s,i)=>`<div class="s grp" data-i="${i}"><div class="en">Last ${s.list.length} surahs<small>${s.list[0][0]} to ${s.list.at(-1)[0]}</small></div>${saveRow(s)}
+<div class="ten">${s.list.map(([n,en,ar,mean,v])=>`<a href="${base(s)}#${n}"><div><div class="en">${esc(en)}<small>${esc(mean)}</small></div><div class="meta">Surah ${n} · ${v} verses</div></div><div class="ar">${esc(ar)}</div></a>`).join('')}</div></div>`;
+$('list').innerHTML=S.map((s,i)=>{if(s.list)return group(s,i);const sp=spot(s.k);return `<div class="s" data-i="${i}">
 <a href="${base(s)}${sp>1?'#v'+sp:''}" style="display:contents;color:inherit;text-decoration:none">
 <div class="en">${esc(s.en)}<small>${esc(s.mean)}</small></div><div class="ar">${esc(s.ar)}</div>
 <div class="meta">Surah ${s.n} · ${s.v} verses${sp>1?` · <span class="go">continue at verse ${sp}</span>`:''}</div></a>
-${canSave?`<div class="row"><button class="btn save">Save offline (${s.mb} MB)</button><span class="ok" hidden></span><div class="prog"><i></i></div></div>`:''}</div>`}).join('');
+${saveRow(s)}</div>`}).join('');
 
 async function status(s){
   const c=await caches.open(s.k+'-audio-v1');let have=0;
