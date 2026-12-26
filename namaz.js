@@ -109,11 +109,19 @@ function texts(p,from,to){
   });
   return out;
 }
+// The reminders of the Baqarah plan (plan.js) travel in the same list. Their number is the one of Sunrise, which never has an alert.
+const READ=1,reminders=async(p,from,to)=>self.Plan?Plan.times(p,from,to).catch(()=>[]):[];
 async function fill(s){
-  const t0=Date.now(),times=texts(s.p,t0+20e3,t0+60*DAY).map(a=>[a.t/1000,a.k]);
-  try{await ask('/set',{...me(s),times});s.filled=t0}finally{await save(s)}
+  const t0=Date.now(),from=t0+20e3,to=t0+60*DAY,times=texts(s.p,from,to).map(a=>[a.t/1000,a.k]),taken=new Set(times.map(x=>x[0])),read=await reminders(s.p,from,to);
+  for(const r of read){ // a reminder keeps 15 minutes away from a namaz that has just started
+    let t=r/1000;const namaz=times.find(x=>x[1]!==READ&&t>=x[0]&&t<x[0]+900);if(namaz)t=namaz[0]+900;
+    while(taken.has(t))t+=60;times.push([t,READ]); // the sender keeps one alert a minute
+  }
+  try{await ask('/set',{...me(s),times});s.filled=t0;s.read=read}finally{await save(s)}
   return s;
 }
+// are the reminders of the next days different from what the sender has? (a day was finished, another time was chosen, the time zone changed)
+async function moved(s){const a=Date.now()+MIN,b=a+3*DAY;return (s.read||[]).filter(t=>t>a&&t<=b).join()!==(await reminders(s.p,a,b)).join()}
 const bytes=k=>Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 // joins this device to the push service. The permission question must already be answered with yes.
 async function link(reg,old){
@@ -123,6 +131,7 @@ async function link(reg,old){
   return {sub:sub.toJSON(),pub};
 }
 const turnOn=(reg,p)=>alone(async()=>{const l=await link(reg,await load());return fill({...l,on:1,p,since:Date.now()})});
+const renew=()=>alone(async()=>{const s=await load();return s.on&&await moved(s)?fill({...s,filled:0}):s}); // after a change in the plan
 const change=p=>alone(async()=>{const s=await load();return s.on?fill({...s,p,filled:0,since:Date.now()}):s});
 const turnOff=reg=>alone(async()=>{
   const s=await load(),sub=await reg.pushManager.getSubscription();await save({});
@@ -136,18 +145,24 @@ const check=reg=>alone(async()=>{
   const sub=await reg.pushManager.getSubscription(),lost=!sub||sub.endpoint!==s.sub.endpoint;
   s.missed=texts(s.p,Math.max(s.got||0,s.since||0)+MIN,Date.now()-10*MIN).length;
   if(lost||s.missed>2)Object.assign(s,await link(reg,s),{filled:0,since:Date.now()});
-  return Date.now()-(s.filled||0)>4*DAY?fill(s):(await save(s),s);
+  return Date.now()-(s.filled||0)>4*DAY||await moved(s)?fill(s):(await save(s),s);
 });
+async function wordsFor(m,t,p){
+  if(m.test)return {title:'Test alert',body:'Good. Your namaz alerts work.'};
+  if(m.k===READ)try{return await Plan.words(t||Date.now(),p)}catch(x){return {title:'Surah Baqarah',body:'Time for your daily reading.'}}
+  return (p&&t&&texts({...p,off:[]},t-1000,t+1000)[0])||{title:((NAMES[m.k]||'')+' namaz').trim(),body:`${NAMES[m.k]||'Namaz'} time has started.`};
+}
 // service worker: an alert has arrived. It must be shown first; the phone cancels alerts that stay silent.
 async function arrived(e){
   let m={};try{m=e.data.json()}catch(x){}
-  const s=await load().catch(()=>({})),t=(m.t||0)*1000,reg=self.registration;
-  const a=m.test?{title:'Test alert',body:'Good. Your namaz alerts work.'}:(s.p&&t&&texts({...s.p,off:[]},t-1000,t+1000)[0])||{title:(NAMES[m.k]||'')+' namaz',body:`${NAMES[m.k]||'Namaz'} time has started.`};
-  const old=await reg.getNotifications().catch(()=>[]),tag='namaz-'+(m.test?Date.now():m.t);
-  await reg.showNotification(a.title.trim(),{body:a.body,icon:'/icon-192.png',tag});
-  for(const n of old)if(n.tag!==tag)n.close(); // keep only the newest alert on the screen
+  const s=await load().catch(()=>({})),t=(m.t||0)*1000,reg=self.registration,a=await wordsFor(m,t,s.p);
+  const old=await reg.getNotifications().catch(()=>[]),kind=m.k===READ?'read':'namaz',tag=kind+'-'+(m.test?Date.now():m.t);
+  await reg.showNotification(a.title,{body:a.body,icon:'/icon-192.png',tag});
+  // keep only the newest alert on the screen, but a reminder never pushes away a namaz alert that has just come
+  const justCame=n=>{const [k,at]=n.tag.split('-');return k!==kind&&Math.abs(t-at*1000)<30*MIN};
+  for(const n of old)if(n.tag!==tag&&!justCame(n))n.close();
   await alone(async()=>{const s=await load();if(s.on){s.got=Date.now();await save(s)}});
   await check(reg).catch(()=>{});
 }
-return {NAMES,RULES,ruleFor,day,list,now,clock,usual,ymd,texts,load,turnOn,turnOff,change,test,check,arrived,ready:!!SENDER};
+return {NAMES,RULES,ruleFor,day,list,now,clock,usual,ymd,texts,load,turnOn,turnOff,change,renew,test,check,arrived,ready:!!SENDER};
 })();

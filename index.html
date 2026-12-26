@@ -78,6 +78,16 @@ header p{margin:6px 0 0;color:var(--soft);font-size:14px}
 .bell svg{width:19px;height:19px;vertical-align:middle}
 .bell[aria-pressed=false]{color:var(--soft)}
 .bell:focus-visible,.nz select:focus-visible,.nz input:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+/* plan card: the same five columns, a tick for each part */
+.ph{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.five a{display:block;text-decoration:none;color:inherit;border-radius:10px}
+.five a small{display:block;white-space:nowrap;font-size:inherit}
+.five .nxt a small{color:var(--gold)}
+.five a:focus-visible,a.btn:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.bell[data-do=tick]{color:var(--soft)}.bell[data-do=tick][aria-pressed=true]{color:var(--gold)}
+.bell[data-do=tick] svg{width:24px;height:24px}
+a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
+.nz a.main{color:var(--gold)}
 .set{margin:14px -16px 0;border-top:1px solid var(--line)}
 .q{display:block;padding:12px 16px 0}
 .q>b{display:block;font-size:15px;font-weight:600}
@@ -100,9 +110,12 @@ footer{color:var(--soft);font-size:13px;text-align:center;padding:30px 0 calc(30
   <div class="note" id="note" hidden></div>
   <div class="all" id="allBox" hidden><button class="btn" id="allBtn"></button><span class="ok" id="allMsg"></span></div>
 </header>
-<main class="wrap"><section class="nz" id="nz" aria-label="Namaz times"><div id="nzTop"></div><p id="nzMsg" role="status" hidden></p><div id="nzSet"></div></section><div class="list" id="list"></div></main>
+<main class="wrap"><section class="nz" id="nz" aria-label="Namaz times"><div id="nzTop"></div><p id="nzMsg" role="status" hidden></p><div id="nzSet"></div></section>
+<section class="nz" id="pl" aria-label="Daily Baqarah plan" hidden><div id="plTop"></div><p id="plMsg" role="status" hidden></p><div id="plSet"></div></section>
+<div class="list" id="list"></div></main>
 <footer class="wrap">Arabic text and word-by-word data: Quran.com · Recitation: Mishary Rashid Alafasy · English audio: Ibrahim Walk · Urdu audio: Shamshad Ali Khan · Transliteration and meaning: AlQuran.cloud · City positions: GeoNames and Open-Meteo</footer>
-<script src="/namaz.js"></script>
+<script src="/namaz.js?v=3"></script>
+<script src="/plan.js?v=1"></script>
 <script>
 {
 const S=[
@@ -197,7 +210,7 @@ addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 }
 </script>
 <script>
-// ---------- namaz card: next namaz, timer, today's times, alerts ----------
+// ---------- namaz card: next namaz, timer, today's times, alerts. Below it the plan card: five parts of Surah Baqarah a day ----------
 {
 const $=id=>document.getElementById(id),N=Namaz,face=$('nzTop'),msg=$('nzMsg'),set=$('nzSet');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -242,10 +255,34 @@ ${live()?`<div class="q"><b>Alerts</b><small>Tap a bell above to turn one alert 
 }
 const spot=()=>{const f=document.activeElement;return f&&f.dataset&&f.dataset.do?`[data-do="${f.dataset.do}"]`+(f.dataset.v?`[data-v="${f.dataset.v}"]`:'')+(f.dataset.by?`[data-by="${f.dataset.by}"]`:''):''};
 function put(el,html){const f=el.contains(document.activeElement)?spot():'';el.innerHTML=html;if(f){const b=el.querySelector(f);if(b)b.focus()}}
-function draw(all=true){const h=card();if(h!==seen){seen=h;put(face,h)}if(all)put(set,settings());left()}
+function draw(all=true){const h=card();if(h!==seen){seen=h;put(face,h)}if(all)put(set,settings());left();drawPlan(all)}
 function left(){const el=$('nzLeft');if(!el)return;const s=Math.max(0,Math.ceil((cur.next.t-Date.now())/1000)),z=n=>String(n).padStart(2,'0');el.textContent=Math.floor(s/3600)+':'+z(Math.floor(s/60)%60)+':'+z(s%60)}
 // once a second the timer moves; once a minute (namaz times are whole minutes) the whole card is looked at again
 function tick(){const m=Math.floor(Date.now()/6e4);if(m!==minute){minute=m;draw(false)}else left()}
+
+// ----- plan: the parts, the day and the count are in plan.js -----
+const PL=window.Plan,plTop=$('plTop'),plSet=$('plSet'),plMsg=$('plMsg');let plOpen=false,plSeen='';
+const RING=SVG('<circle cx="12" cy="12" r="8.5"/>'),DONE=SVG('<circle cx="12" cy="12" r="9.4" fill="currentColor" stroke="none"/><path d="M7.8 12.4l2.8 2.8 5.6-6" stroke="var(--card)" stroke-width="2.2"/>');
+const at24=m=>N.clock(+new Date(2026,0,1,0,m),{clock:p&&p.clock}),part=v=>'/quran-chapter-2-/#v'+v;
+const plSay=t=>{plMsg.hidden=!t;plMsg.textContent=t||''};
+function planCard(){
+  const s=PL.today(),q=PL.next(s),n=s.done.length,run=PL.streak(s),here=q&&s.at>q.from&&s.at<=q.to;
+  if(!s.on)return `<h2>Daily Baqarah plan</h2><p>Read all of Surah Baqarah every day in 5 parts: one part after each namaz, about 25 minutes each.</p><div class="row"><button class="btn main" type="button" data-do="plan">Start the plan</button></div>`;
+  return `<div class="ph"><h2>Daily Baqarah plan</h2>${run?`<span class="ok">${run>1?run+' days in a row':'1 day done'}</span>`:''}</div>
+<p>${!q?'✓ You finished Surah Baqarah today. The next day starts at Fajr.':n?`${n} of 5 parts read today`:'Read one part after each namaz.'}</p>
+<div class="five">${PL.PARTS.map(x=>{const r=s.done.includes(x.n);return `<div class="${x===q?'nxt':''}"><a href="${part(x.from)}" aria-label="Part ${x.n}, after ${x.after}, verses ${x.from} to ${x.to}">${x.after}<small>${x.from}–${x.to}</small></a><button class="bell" type="button" data-do="tick" data-v="${x.n}" aria-pressed="${r}" aria-label="Part ${x.n} is read">${r?DONE:RING}</button></div>`}).join('')}</div>
+<div class="row">${q?`<a class="btn main" href="${part(here?s.at:q.from)}">${here?`Continue part ${q.n} at verse ${s.at}`:`Read part ${q.n}`}</a>`:''}${btn('planset',plOpen?'Close settings':'Settings',`aria-expanded="${plOpen}"`)}</div>`;
+}
+function planSettings(){
+  const s=PL.today();if(!s.on||!plOpen)return '';
+  const times=[...Array(24)].map((_,i)=>720+30*i);
+  return `<div class="set"><label class="q"><b>Reminder</b><small>Once a day, only if you have not finished the surah.</small>${live()?`<select id="plBell"><option value="">No reminder</option>${times.map(m=>`<option value="${m}"${m===s.bell?' selected':''}>${at24(m)}</option>`).join('')}</select>`
+:`<small> ${canAlert?'It needs alerts: first tap <b>Turn on alerts</b> in the namaz card above.':ios?'It needs alerts: open My Quran from its icon on the Home Screen.':'This browser cannot show alerts.'}</small>`}</label>
+<div class="q"><small>What you have read is saved only on this device.</small><div class="row">${btn('unplan','Turn off the plan')}</div></div></div>`;
+}
+function drawPlan(all=true){if(!PL)return;$('pl').hidden=false;const h=planCard();if(h!==plSeen){plSeen=h;put(plTop,h)}if(all)put(plSet,planSettings())}
+// the sender gets the new reminders; without internet that happens later, when the app is opened again
+async function planned(done,ok){drawPlan();try{await done;if(on)await N.renew();if(ok)plSay(ok)}catch(e){if(ok)plSay('No internet. Open the app again with internet to change the reminder.')}}
 
 // ----- place -----
 async function cityList(){if(!cities){const d=await(await fetch('/namaz-cities.json')).json();let nm;try{nm=new Intl.DisplayNames(['en'],{type:'region'})}catch(e){}
@@ -277,6 +314,10 @@ const act={
   },
   city(){view='city';say('');draw();const i=$('nzCity');i.oninput=hits;i.focus();cityList().catch(()=>say('The city list did not load. Check the internet and try again.'))},
   back(){view='';say('');draw()},
+  plan(){plOpen=true;planned(PL.start())},
+  unplan(){plOpen=false;plSay('');planned(PL.stop())},
+  planset(){plOpen=!plOpen;plSay('');drawPlan()},
+  tick(b){plSay('');planned(PL.mark(+b.dataset.v,b.getAttribute('aria-pressed')!=='true'))},
   pick(b){const c=cities[+b.dataset.v];setPlace(c.lat,c.lng,c)},
   asr(b){p.asr=+b.dataset.v;changed()},
   clock(b){p.clock=+b.dataset.v;changed()},
@@ -301,7 +342,8 @@ async function hits(){
   const got=[...all.filter(c=>c.find.startsWith(q)),...all.filter(c=>!c.find.startsWith(q)&&c.find.includes(q))].slice(0,6);
   box.innerHTML=got.map(c=>btn('pick',`<span>${esc(c.name)}</span><small>${esc(c.land)}</small>`,`data-v="${all.indexOf(c)}"`)).join('')||'<small>No city found. Try a bigger city near you.</small>';
 }
-$('nz').addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b)act[b.dataset.do](b)});
+for(const c of [$('nz'),$('pl')])c.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b)act[b.dataset.do](b)});
+plSet.addEventListener('change',e=>{const m=e.target.value;planned(PL.remind(m?+m:null),m?`Reminder set for ${at24(+m)}.`:'No reminder.')});
 set.addEventListener('change',e=>{if(e.target.id==='nzRule'){p.rule=e.target.value;p.own=1;changed()}});
 
 // when the app opens: keep the coming days of alerts filled, and say so if they stopped working

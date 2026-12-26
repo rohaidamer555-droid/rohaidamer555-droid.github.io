@@ -1,8 +1,8 @@
 // My Quran: offline support for the home page and every surah under it.
 // Each surah keeps its own saved copies (e.g. 'kahf-shell', 'kahf-audio-v1'); this worker reads from all of them.
-importScripts('/namaz.js?v=2'); // change the number whenever namaz.js changes: phones then take the new one at once
+importScripts('/namaz.js?v=3','/plan.js?v=1'); // when one of these files changes, raise its number here and in the pages that use it: phones then take the new one at once
 const HOME='home-shell';
-const CORE=['/','/index.html','/namaz.js','/namaz-cities.json','/amiri-quran.woff2','/amiri-bold-ar.woff2','/amiri-bold-lat.woff2','/icon-180.png','/icon-192.png','/manifest.webmanifest'];
+const CORE=['/','/index.html','/namaz.js','/plan.js','/namaz-cities.json','/amiri-quran.woff2','/amiri-bold-ar.woff2','/amiri-bold-lat.woff2','/icon-180.png','/icon-192.png','/manifest.webmanifest'];
 const SURAH={'surahfatiha':'fat','quran-chapter-2-':'baq','surahkahf':'kahf','surahmaryam':'mar','surahyaseen':'yas','surahrahman':'rah','surahwaqiah':'waq','surahmulk':'mulk','surahmuzzammil':'muz','shortsurahs':'short'};
 self.addEventListener('install',e=>{e.waitUntil(caches.open(HOME).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(self.clients.claim())});
@@ -18,9 +18,10 @@ self.addEventListener('fetch',e=>{
     e.respondWith(caches.match(req,{ignoreSearch:true}).then(hit=>hit||fetch(req).then(r=>{if(r.ok&&r.status===200){const cp=r.clone();caches.open(k+'-audio-v1').then(c=>c.put(url.pathname,cp))}return r})));
     return;
   }
-  if(req.mode==='navigate'||url.pathname==='/namaz.js'){
-    // pages, and the namaz code they need: fresh when online (so new surahs show at once), saved copy when offline
-    e.respondWith(fetch(req).then(r=>{if(r.ok&&r.status===200){const cp=r.clone();caches.open(store).then(c=>c.put(req,cp))}return r})
+  const code=url.pathname==='/namaz.js'||url.pathname==='/plan.js';
+  if(req.mode==='navigate'||code){
+    // pages, and the code they need: fresh when online (so new things show at once), saved copy when offline
+    e.respondWith(fetch(req).then(r=>{if(r.ok&&r.status===200){const cp=r.clone();caches.open(store).then(c=>c.put(code?url.pathname:req,cp))}return r})
       .catch(()=>caches.match(req,{ignoreSearch:true}).then(hit=>hit||caches.match(k?'/'+top+'/index.html':'/index.html'))));
     return;
   }
