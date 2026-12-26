@@ -266,7 +266,7 @@ async function sync(){
   try{al=await N.change(core());if(!msg.dataset.keep)say('Alerts updated.')}
   catch(e){say('Your alerts still use the old times. Open the app with internet to update them.')}
 }
-const HOW=ios?'Alerts are blocked. On your iPhone open <b>Settings</b> → <b>Notifications</b> → <b>My Quran</b> and turn on <b>Allow Notifications</b>.':'Alerts are blocked. Click the icon at the left of the web address, open the site settings, and allow <b>Notifications</b>.';
+const HOW=ios?'Alerts are blocked. On your iPhone open <b>Settings</b> → <b>Notifications</b> → <b>My Quran</b> and turn on <b>Allow Notifications</b>.':matchMedia('(display-mode: standalone)').matches?'Alerts are blocked. Click <b>⋮</b> at the top right of this window, then <b>App Info</b>, and turn on <b>Notifications</b>.':'Alerts are blocked. Click the icon at the left of the web address, open the site settings, and allow <b>Notifications</b>.';
 
 const act={
   here(){

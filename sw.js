@@ -1,6 +1,6 @@
 // My Quran: offline support for the home page and every surah under it.
 // Each surah keeps its own saved copies (e.g. 'kahf-shell', 'kahf-audio-v1'); this worker reads from all of them.
-importScripts('/namaz.js');
+importScripts('/namaz.js?v=2'); // change the number whenever namaz.js changes: phones then take the new one at once
 const HOME='home-shell';
 const CORE=['/','/index.html','/namaz.js','/namaz-cities.json','/amiri-quran.woff2','/amiri-bold-ar.woff2','/amiri-bold-lat.woff2','/icon-180.png','/icon-192.png','/manifest.webmanifest'];
 const SURAH={'surahfatiha':'fat','quran-chapter-2-':'baq','surahkahf':'kahf','surahmaryam':'mar','surahyaseen':'yas','surahrahman':'rah','surahwaqiah':'waq','surahmulk':'mulk','surahmuzzammil':'muz','shortsurahs':'short'};

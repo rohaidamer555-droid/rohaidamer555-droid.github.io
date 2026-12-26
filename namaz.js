@@ -90,8 +90,8 @@ const clock=(ms,p)=>new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-di
 // ---------- alerts ----------
 // iPhone and laptop web apps cannot set their own alarm, so a small sender on the internet pushes each alert at its minute (code: namaz-sender/worker.js).
 // It gets this device's push address and the coming 60 days of times. The words of the alert are made here, on the device.
-// SENDER is the sender's web address. While it is empty, the app shows the timer only and offers no alerts.
-const SENDER='',BOX='namaz-data',PAPER='/namaz-data.json';
+// SENDER is the sender's web address. If it is empty, the app shows the timer only and offers no alerts.
+const SENDER='https://namaz.my-quran-app.workers.dev',BOX='namaz-data',PAPER='/namaz-data.json';
 const load=async()=>{const r=await(await caches.open(BOX)).match(PAPER);return r?r.json():{}};
 const save=async s=>(await caches.open(BOX)).put(PAPER,new Response(JSON.stringify(s),{headers:{'content-type':'application/json'}}));
 const alone=f=>self.navigator.locks?navigator.locks.request('namaz',f):f(); // page and worker take turns
