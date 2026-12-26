@@ -1,9 +1,10 @@
 // My Quran: offline support for the home page and every surah under it.
 // Each surah keeps its own saved copies (e.g. 'kahf-shell', 'kahf-audio-v1'); this worker reads from all of them.
+importScripts('/namaz.js');
 const HOME='home-shell';
-const CORE=['/','/index.html','/amiri-quran.woff2','/amiri-bold-ar.woff2','/amiri-bold-lat.woff2','/icon-180.png','/icon-192.png','/manifest.webmanifest'];
+const CORE=['/','/index.html','/namaz.js','/namaz-cities.json','/amiri-quran.woff2','/amiri-bold-ar.woff2','/amiri-bold-lat.woff2','/icon-180.png','/icon-192.png','/manifest.webmanifest'];
 const SURAH={'surahfatiha':'fat','quran-chapter-2-':'baq','surahkahf':'kahf','surahmaryam':'mar','surahyaseen':'yas','surahrahman':'rah','surahwaqiah':'waq','surahmulk':'mulk','surahmuzzammil':'muz','shortsurahs':'short'};
-self.addEventListener('install',e=>{e.waitUntil(caches.open(HOME).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(HOME).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(self.clients.claim())});
 self.addEventListener('fetch',e=>{
   const req=e.request,url=new URL(req.url);
@@ -17,8 +18,8 @@ self.addEventListener('fetch',e=>{
     e.respondWith(caches.match(req,{ignoreSearch:true}).then(hit=>hit||fetch(req).then(r=>{if(r.ok&&r.status===200){const cp=r.clone();caches.open(k+'-audio-v1').then(c=>c.put(url.pathname,cp))}return r})));
     return;
   }
-  if(req.mode==='navigate'){
-    // pages: fresh when online (so new surahs show at once), saved copy when offline
+  if(req.mode==='navigate'||url.pathname==='/namaz.js'){
+    // pages, and the namaz code they need: fresh when online (so new surahs show at once), saved copy when offline
     e.respondWith(fetch(req).then(r=>{if(r.ok&&r.status===200){const cp=r.clone();caches.open(store).then(c=>c.put(req,cp))}return r})
       .catch(()=>caches.match(req,{ignoreSearch:true}).then(hit=>hit||caches.match(k?'/'+top+'/index.html':'/index.html'))));
     return;
@@ -28,4 +29,12 @@ self.addEventListener('fetch',e=>{
       .catch(()=>hit||(req.mode==='navigate'?caches.match(k?'/'+top+'/index.html':'/index.html'):Response.error()));
     return hit||net;
   }));
+});
+// namaz alerts: show each one as it arrives, and open the app when it is tapped
+self.addEventListener('push',e=>e.waitUntil(Namaz.arrived(e)));
+self.addEventListener('pushsubscriptionchange',e=>e.waitUntil(Namaz.check(self.registration).catch(()=>{})));
+self.addEventListener('notificationclick',e=>{
+  e.notification.close();
+  const mine=c=>{const t=new URL(c.url).pathname.split('/')[1]||'';return !t||t==='index.html'||!!SURAH[t]};
+  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(w=>{const c=w.find(mine);return c?c.focus():self.clients.openWindow('/')}));
 });

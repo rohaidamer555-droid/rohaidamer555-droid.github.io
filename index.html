@@ -20,6 +20,7 @@
 --bg:light-dark(#fdfcf9,#101416);--card:light-dark(#ffffff,#161c1f);--ink:light-dark(#1a1a1a,#ece8df);
 --soft:light-dark(#6b6a66,#9aa3a6);--line:light-dark(#ebe7dd,#253035);--gold:light-dark(#9c7a2b,#d4b25e);--hl:light-dark(#fbf3dc,#2a2717)}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,'Segoe UI',sans-serif}
 button{font:inherit;color:inherit}
 .wrap{max-width:640px;margin:0 auto;padding:0 max(4vw,16px)}
@@ -51,6 +52,42 @@ header p{margin:6px 0 0;color:var(--soft);font-size:14px}
 .prog{flex:1;min-width:80px;height:6px;border-radius:3px;background:var(--line);overflow:hidden;display:none}.prog i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
 .all{display:flex;justify-content:center;margin-top:14px;gap:10px;align-items:center;flex-wrap:wrap}
 .all .btn{min-height:42px;font-size:14px;padding:0 16px}
+/* namaz card */
+.nz{margin:18px 0 0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.nz h2{font:700 19px/1.25 Amiri,serif;margin:0}
+.nz p{margin:6px 0 0;font-size:14px;color:var(--soft)}
+.nz p i{font-style:normal;white-space:nowrap}
+.nz small{font-size:13px;color:var(--soft)}
+.nz a{color:inherit}
+.nz .btn:hover{background:var(--hl)}
+.nz .main{border-color:var(--gold);color:var(--gold);font-weight:600}
+.nx{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.nx small{display:block}
+.nx b{display:block;font:700 28px/1.2 Amiri,serif;white-space:nowrap}
+.nx b span{color:var(--gold);margin-left:8px;font-weight:700}
+.nx .cd{text-align:right}
+.nx .cd b{font:600 30px/1.2 -apple-system,system-ui,'Segoe UI',sans-serif;font-variant-numeric:tabular-nums;color:var(--gold)}
+.five{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:12px -8px 0;text-align:center}
+.five>div{border-radius:12px;padding:8px 0;font-size:13px;line-height:1.35}
+.five time{display:block;white-space:nowrap;color:var(--soft)}
+@media(max-width:350px){.five{gap:0;margin:12px -12px 0}.five>div{font-size:11.5px}}
+.five .past{opacity:.62}
+.five .cur{background:var(--hl);opacity:1}
+.five .nxt,.five .nxt time{color:var(--gold);font-weight:600}
+.bell{display:block;width:100%;height:36px;margin:2px 0 -6px;padding:0;border:0;border-radius:10px;background:none;color:var(--gold);cursor:pointer}
+.bell svg{width:19px;height:19px;vertical-align:middle}
+.bell[aria-pressed=false]{color:var(--soft)}
+.bell:focus-visible,.nz select:focus-visible,.nz input:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.set{margin:14px -16px 0;border-top:1px solid var(--line)}
+.q{display:block;padding:12px 16px 0}
+.q>b{display:block;font-size:15px;font-weight:600}
+.pick{display:grid;gap:8px;margin-top:10px}
+.pick .btn{min-height:44px;font-size:14px;border-radius:14px;text-align:left;padding:6px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;white-space:normal}
+.q .btn[aria-pressed=true]{border-color:var(--gold);background:var(--hl)}
+.nz select,.nz input{font:inherit;font-size:16px;color:inherit;width:100%;min-height:44px;margin-top:8px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.adj{display:grid;grid-template-columns:1fr 44px 74px 44px;align-items:center;text-align:center;margin-top:6px;font-size:14px}
+.adj span{text-align:left}
+.adj .btn{width:44px;height:40px;padding:0;font-size:20px;line-height:1;border-radius:12px}
 footer{color:var(--soft);font-size:13px;text-align:center;padding:30px 0 calc(30px + env(safe-area-inset-bottom))}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -63,8 +100,9 @@ footer{color:var(--soft);font-size:13px;text-align:center;padding:30px 0 calc(30
   <div class="note" id="note" hidden></div>
   <div class="all" id="allBox" hidden><button class="btn" id="allBtn"></button><span class="ok" id="allMsg"></span></div>
 </header>
-<main class="wrap"><div class="list" id="list"></div></main>
-<footer class="wrap">Arabic text and word-by-word data: Quran.com · Recitation: Mishary Rashid Alafasy · English audio: Ibrahim Walk · Urdu audio: Shamshad Ali Khan · Transliteration and meaning: AlQuran.cloud</footer>
+<main class="wrap"><section class="nz" id="nz" aria-label="Namaz times"><div id="nzTop"></div><p id="nzMsg" role="status" hidden></p><div id="nzSet"></div></section><div class="list" id="list"></div></main>
+<footer class="wrap">Arabic text and word-by-word data: Quran.com · Recitation: Mishary Rashid Alafasy · English audio: Ibrahim Walk · Urdu audio: Shamshad Ali Khan · Transliteration and meaning: AlQuran.cloud · City positions: GeoNames and Open-Meteo</footer>
+<script src="/namaz.js"></script>
 <script>
 {
 const S=[
@@ -156,6 +194,133 @@ async function refreshAll(){
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{});
 init().catch(()=>{});
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+}
+</script>
+<script>
+// ---------- namaz card: next namaz, timer, today's times, alerts ----------
+{
+const $=id=>document.getElementById(id),N=Namaz,face=$('nzTop'),msg=$('nzMsg'),set=$('nzSet');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const AR=['فجر','','ظهر','عصر','مغرب','عشاء'],FIVE=[0,2,3,4,5];
+const SVG=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const BELL=SVG('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/>'),MUTE=SVG('<path d="M6 16V11a6 6 0 0 1 9.5-4.9M18 11v5l1.5 2H8"/><path d="M10 21h4M4 4l16 16"/>');
+const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const canAlert=N.ready&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const live=()=>on&&canAlert&&Notification.permission==='granted';
+const zone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone;
+let p=null,on=false,al={},open=false,view='',cur=null,seen='',cities=null,wait=0,checked=0,minute=0;
+try{p=JSON.parse(localStorage.getItem('namaz'));on=localStorage.getItem('namaz-on')==='1'}catch(e){}
+const core=()=>({lat:p.lat,lng:p.lng,tz:p.tz,rule:p.rule,asr:p.asr,clock:p.clock||N.usual(),adj:p.adj||[0,0,0,0,0,0],off:p.off||[]});
+const remember=()=>{try{localStorage.setItem('namaz',JSON.stringify(p));localStorage.setItem('namaz-on',on?'1':'0')}catch(e){}};
+const say=(html,keep)=>{msg.hidden=!html;msg.innerHTML=html||'';msg.dataset.keep=keep?1:''};
+const btn=(what,text,more='')=>`<button class="btn" type="button" data-do="${what}" ${more}>${text}</button>`;
+const TEST=btn('test','Send a test alert');
+
+function card(){
+  if(!p)return `<h2>Namaz times</h2><p>Choose your place to see the namaz times and a timer to the next namaz.</p>${view?'':`<div class="row">${btn('here','Use my location')}${btn('city','Choose a city')}</div>`}`;
+  if(!p.asr){const t=a=>N.clock(N.now({...core(),asr:a},Date.now()).today[3].t,core());
+    return `<h2>Which Asr time do you follow?</h2><p>${esc(p.label)}, today:</p><div class="pick">${btn('asr',`<span>Hanafi (later)</span><b>${t(2)}</b>`,'data-v="2"')}${btn('asr',`<span>Shafi'i, Maliki, Hanbali (earlier)</span><b>${t(1)}</b>`,'data-v="1"')}</div><p>You can change this later in Settings.</p>`}
+  const ms=Date.now();cur=N.now(core(),ms);const x=cur.next,at=t=>N.clock(t,core()),tom=x.k===0&&N.ymd(x.t,p.tz)[2]!==N.ymd(ms,p.tz)[2];
+  return `<div class="nx"><div><small>Next namaz</small><b>${N.NAMES[x.k]}<span lang="ar">${AR[x.k]}</span></b><small>${at(x.t)}${tom?' tomorrow':''}</small></div><div class="cd"><small>starts in</small><b id="nzLeft" role="timer"></b></div></div>
+<div class="five">${FIVE.map(k=>{const t=cur.today[k],now=cur.current&&cur.current===t;return `<div class="${t===x?'nxt':now?'cur':t.t<=ms?'past':''}">${N.NAMES[k]}<time>${at(t.t)}</time>${live()?`<button class="bell" type="button" data-do="bell" data-v="${k}" aria-pressed="${!core().off.includes(k)}" aria-label="${N.NAMES[k]} alert">${core().off.includes(k)?MUTE:BELL}</button>`:''}</div>`}).join('')}</div>
+<p>${cur.current?`<i>Now: ${N.NAMES[cur.current.k]}, since ${at(cur.current.t)}</i><br>`:''}<i>Sunrise ${at(cur.today[1].t)}</i> · <i>${esc(p.label)}</i></p>
+${zone()!==p.dev?`<p>Your time zone has changed.</p><div class="row">${btn('here','Update my place')}</div>`:''}
+<div class="row">${live()?'<span class="ok">✓ Alerts on</span>':canAlert?`<button class="btn main" type="button" data-do="on">Turn on alerts</button>`:''}${btn('set',open?'Close settings':'Settings',`aria-expanded="${open}"`)}</div>
+${canAlert||!N.ready?'':`<p>${ios?'For alerts, open My Quran from its icon on the Home Screen.':'This browser cannot show alerts.'}</p>`}`;
+}
+function settings(){
+  if(view==='city')return `<div class="set"><label class="q"><b>Type your city</b><input id="nzCity" type="search" autocomplete="off" placeholder="For example: Lahore"></label><div class="q"><div class="pick" id="nzHits"></div><div class="row" style="margin-bottom:4px">${btn('back','Close')}</div></div></div>`;
+  if(!open||!p||!p.asr)return '';
+  const c=core();
+  return `<div class="set"><div class="q"><b>Place</b><small>${esc(p.label)}</small><div class="row">${btn('here','Use my location')}${btn('city','Choose a city')}</div></div>
+<div class="q"><b>Asr time</b><div class="pick">${[[2,'Hanafi (later)'],[1,"Shafi'i, Maliki, Hanbali (earlier)"]].map(([v,t])=>btn('asr',t,`data-v="${v}" aria-pressed="${c.asr===v}"`)).join('')}</div></div>
+<label class="q"><b>Fajr and Isha rule</b><small>Choose the rule your masjid uses.</small><select id="nzRule">${Object.entries(N.RULES).map(([k,r])=>`<option value="${k}"${k===c.rule?' selected':''}>${esc(r.name)}</option>`).join('')}</select></label>
+<div class="q"><b>Match your masjid</b><small>Is your masjid's time a little different? Add or take away minutes.</small>${FIVE.map(k=>`<div class="adj"><span>${N.NAMES[k]}</span>${btn('adj','−',`data-v="${k}" data-by="-1" aria-label="${N.NAMES[k]} one minute earlier"`)}<output>${c.adj[k]>0?'+':''}${c.adj[k]} min</output>${btn('adj','+',`data-v="${k}" data-by="1" aria-label="${N.NAMES[k]} one minute later"`)}</div>`).join('')}</div>
+<div class="q"><b>Clock</b><div class="row">${[12,24].map(v=>btn('clock',v===12?'3:22 PM':'15:22',`data-v="${v}" aria-pressed="${c.clock===v}"`)).join('')}</div></div>
+${live()?`<div class="q"><b>Alerts</b><small>Tap a bell above to turn one alert off or on.</small><div class="row">${TEST}${btn('off','Turn off alerts')}</div></div>`:''}
+<div class="q"><small>Your place stays on this device.${N.ready?' The alert sender gets only the namaz times and an address for this device.':''}</small></div></div>`;
+}
+const spot=()=>{const f=document.activeElement;return f&&f.dataset&&f.dataset.do?`[data-do="${f.dataset.do}"]`+(f.dataset.v?`[data-v="${f.dataset.v}"]`:'')+(f.dataset.by?`[data-by="${f.dataset.by}"]`:''):''};
+function put(el,html){const f=el.contains(document.activeElement)?spot():'';el.innerHTML=html;if(f){const b=el.querySelector(f);if(b)b.focus()}}
+function draw(all=true){const h=card();if(h!==seen){seen=h;put(face,h)}if(all)put(set,settings());left()}
+function left(){const el=$('nzLeft');if(!el)return;const s=Math.max(0,Math.ceil((cur.next.t-Date.now())/1000)),z=n=>String(n).padStart(2,'0');el.textContent=Math.floor(s/3600)+':'+z(Math.floor(s/60)%60)+':'+z(s%60)}
+// once a second the timer moves; once a minute (namaz times are whole minutes) the whole card is looked at again
+function tick(){const m=Math.floor(Date.now()/6e4);if(m!==minute){minute=m;draw(false)}else left()}
+
+// ----- place -----
+async function cityList(){if(!cities){const d=await(await fetch('/namaz-cities.json')).json();let nm;try{nm=new Intl.DisplayNames(['en'],{type:'region'})}catch(e){}
+  cities=d.c.map(c=>({name:c[0],cc:c[1],lat:c[2],lng:c[3],tz:d.tz[c[4]],land:nm?nm.of(c[1]):c[1],find:fold(c[0]+' '+(c[5]||''))}))}return cities}
+const fold=s=>' '+s.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const km=(a,b,c,d)=>{const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 12742*Math.asin(Math.sqrt(x))};
+async function setPlace(lat,lng,c){
+  let label=c?`${c.name}, ${c.land}`:'Your location',cc=c&&c.cc;
+  if(!c)try{const near=(await cityList()).map(x=>[km(lat,lng,x.lat,x.lng),x]).reduce((a,b)=>b[0]<a[0]?b:a);cc=near[1].cc;if(near[0]<50)label='Near '+near[1].name}catch(e){}
+  p={...p,lat:+(+lat).toFixed(3),lng:+(+lng).toFixed(3),tz:c?c.tz:zone(),dev:zone(),label};
+  if(!p.own)p.rule=N.ruleFor(cc);
+  view='';say('');changed();
+}
+// a setting changed: save it, show it, and move the waiting alerts to the new times
+function changed(){remember();draw();if(on){clearTimeout(wait);wait=setTimeout(sync,1200)}}
+async function sync(){
+  clearTimeout(wait);wait=0;if(!on||!p||!p.asr)return;
+  try{al=await N.change(core());if(!msg.dataset.keep)say('Alerts updated.')}
+  catch(e){say('Your alerts still use the old times. Open the app with internet to update them.')}
+}
+const HOW=ios?'Alerts are blocked. On your iPhone open <b>Settings</b> → <b>Notifications</b> → <b>My Quran</b> and turn on <b>Allow Notifications</b>.':'Alerts are blocked. Click the icon at the left of the web address, open the site settings, and allow <b>Notifications</b>.';
+
+const act={
+  here(){
+    if(!navigator.geolocation)return act.city();
+    say('Finding your place…');
+    navigator.geolocation.getCurrentPosition(g=>setPlace(g.coords.latitude,g.coords.longitude),
+      e=>{act.city();say(e.code===1?'Location is turned off for this app. Type your city instead.':'Your place was not found. Type your city instead.')},{timeout:20000,maximumAge:6e5});
+  },
+  city(){view='city';say('');draw();const i=$('nzCity');i.oninput=hits;i.focus();cityList().catch(()=>say('The city list did not load. Check the internet and try again.'))},
+  back(){view='';say('');draw()},
+  pick(b){const c=cities[+b.dataset.v];setPlace(c.lat,c.lng,c)},
+  asr(b){p.asr=+b.dataset.v;changed()},
+  clock(b){p.clock=+b.dataset.v;changed()},
+  adj(b){const c=core(),k=+b.dataset.v;p.adj=c.adj.map((m,i)=>i===k?Math.max(-60,Math.min(60,m+ +b.dataset.by)):m);changed()},
+  bell(b){const k=+b.dataset.v,o=core().off;p.off=o.includes(k)?o.filter(x=>x!==k):[...o,k];changed()},
+  set(){open=!open;view='';draw()},
+  async on(b){
+    const answer=Notification.requestPermission(); // iPhone only asks when this comes straight after the tap
+    b.disabled=true;say('Turning on alerts…');
+    try{
+      if(await answer!=='granted'){say(HOW);return}
+      al=await N.turnOn(await navigator.serviceWorker.ready,core());on=true;remember();say(`Alerts are on. Want to check them? <span class="row">${TEST}</span>`,1);
+    }catch(e){say('The alerts could not be turned on. Check the internet and try again.')}
+    finally{b.disabled=false;draw()}
+  },
+  async off(){clearTimeout(wait);wait=0;on=false;remember();draw();say('Alerts are off.');try{await N.turnOff(await navigator.serviceWorker.ready)}catch(e){}},
+  async test(b){b.disabled=true;try{await N.test();say('A test alert will come in about 10 seconds. You can close the app now.')}catch(e){say('The test alert could not be sent. Check the internet and try again.')}b.disabled=false}
+};
+async function hits(){
+  const q=fold($('nzCity').value),box=$('nzHits');if(q.length<2){box.innerHTML='';return}
+  const all=await cityList().catch(()=>[]);if(!$('nzHits'))return;
+  const got=[...all.filter(c=>c.find.startsWith(q)),...all.filter(c=>!c.find.startsWith(q)&&c.find.includes(q))].slice(0,6);
+  box.innerHTML=got.map(c=>btn('pick',`<span>${esc(c.name)}</span><small>${esc(c.land)}</small>`,`data-v="${all.indexOf(c)}"`)).join('')||'<small>No city found. Try a bigger city near you.</small>';
+}
+$('nz').addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b)act[b.dataset.do](b)});
+set.addEventListener('change',e=>{if(e.target.id==='nzRule'){p.rule=e.target.value;p.own=1;changed()}});
+
+// when the app opens: keep the coming days of alerts filled, and say so if they stopped working
+async function look(){
+  if(!on||!canAlert||!p||!p.asr||Date.now()-checked<36e5)return;checked=Date.now();
+  if(Notification.permission!=='granted'){say(HOW,1);return}
+  try{
+    const reg=await navigator.serviceWorker.ready;al=await N.check(reg);
+    if(!al.on)al=await N.turnOn(reg,core());
+    else if(JSON.stringify(al.p)!==JSON.stringify(core()))al=await N.change(core());
+    if(al.missed>(ios?4:14))say(`Your last ${al.missed} alerts did not arrive. Send a test alert to check. <span class="row">${TEST}</span>`,1);
+  }catch(e){
+    checked=0;const s=await N.load().catch(()=>({}));
+    if(!s.filled||Date.now()-s.filled>50*864e5)say('Open the app with internet to keep your alerts on.',1);
+  }
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(wait)sync()}else{draw(false);look()}});
+setInterval(()=>{if(!document.hidden)tick()},1000);
+draw();look();
 }
 </script>
 </body>
