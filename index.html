@@ -128,10 +128,11 @@ footer{color:var(--soft);font-size:13px;text-align:center;padding:30px 0 calc(30
 <main class="wrap"><section class="nz" id="nz" aria-label="Namaz times"><div id="nzTop"></div><p id="nzMsg" role="status" hidden></p><div id="nzSet"></div></section>
 <section class="nz" id="pl" aria-label="Daily Baqarah plan" hidden><div id="plTop"></div><p id="plMsg" role="status" hidden></p><div id="plSet"></div></section>
 <div class="list" id="list"></div></main>
-<footer class="wrap">Arabic text and word-by-word data: Quran.com · Recitation: Mishary Rashid Alafasy · English audio: Ibrahim Walk · Urdu audio: Shamshad Ali Khan · Transliteration and meaning: AlQuran.cloud · City positions: GeoNames and Open-Meteo · Compass correction: World Magnetic Model 2025 (NOAA)</footer>
-<script src="/namaz.js?v=3"></script>
+<footer class="wrap">Arabic text and word-by-word data: Quran.com · Recitation: Mishary Rashid Alafasy · English audio: Ibrahim Walk · Urdu audio: Shamshad Ali Khan · Transliteration and meaning: AlQuran.cloud · City positions: GeoNames and Open-Meteo · Compass correction: World Magnetic Model 2025 (NOAA) · Azaan: Makkah, from archive.org</footer>
+<script src="/namaz.js?v=4"></script>
 <script src="/plan.js?v=1"></script>
 <script src="/qibla.js?v=1"></script>
+<script src="/azaan.js?v=1"></script>
 <script>
 {
 const S=[
@@ -226,7 +227,7 @@ addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 }
 </script>
 <script>
-// ---------- namaz card: next namaz, timer, today's times, alerts, Qibla. Below it the plan card: five parts of Surah Baqarah a day ----------
+// ---------- namaz card: next namaz, timer, today's times, alerts, Qibla, azaan. Below it the plan card: five parts of Surah Baqarah a day ----------
 {
 const $=id=>document.getElementById(id),N=Namaz,face=$('nzTop'),msg=$('nzMsg'),set=$('nzSet');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -239,7 +240,7 @@ const live=()=>on&&canAlert&&Notification.permission==='granted';
 const zone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone;
 let p=null,on=false,al={},open='',view='',cur=null,seen='',cities=null,wait=0,checked=0,minute=0;
 try{p=JSON.parse(localStorage.getItem('namaz'));on=localStorage.getItem('namaz-on')==='1'}catch(e){}
-const core=()=>({lat:p.lat,lng:p.lng,tz:p.tz,rule:p.rule,asr:p.asr,clock:p.clock||N.usual(),adj:p.adj||[0,0,0,0,0,0],off:p.off||[]});
+const core=()=>({lat:p.lat,lng:p.lng,tz:p.tz,rule:p.rule,asr:p.asr,clock:p.clock||N.usual(),adj:p.adj||[0,0,0,0,0,0],off:p.off||[],azaan:p.azaan?1:0});
 const remember=()=>{try{localStorage.setItem('namaz',JSON.stringify(p));localStorage.setItem('namaz-on',on?'1':'0')}catch(e){}};
 const say=(html,keep)=>{msg.hidden=!html;msg.innerHTML=html||'';msg.dataset.keep=keep?1:''};
 const btn=(what,text,more='')=>`<button class="btn" type="button" data-do="${what}" ${more}>${text}</button>`;
@@ -255,14 +256,15 @@ function card(){
 <div class="five">${FIVE.map(k=>{const t=cur.today[k],now=cur.current&&cur.current===t;return `<div class="${t===x?'nxt':now?'cur':t.t<=ms?'past':''}">${N.NAMES[k]}<time>${at(t.t)}</time>${live()?`<button class="bell" type="button" data-do="bell" data-v="${k}" aria-pressed="${!core().off.includes(k)}" aria-label="${N.NAMES[k]} alert">${core().off.includes(k)?MUTE:BELL}</button>`:''}</div>`}).join('')}</div>
 <p>${cur.current?`<i>Now: ${N.NAMES[cur.current.k]}, since ${at(cur.current.t)}</i><br>`:''}<i>Sunrise ${at(cur.today[1].t)}</i> · <i>${esc(p.label)}</i></p>
 ${zone()!==p.dev?`<p>Your time zone has changed.</p><div class="row">${btn('here','Update my place')}</div>`:''}
-${live()?'<div class="row"><span class="ok">✓ Alerts on</span></div>':canAlert?`<div class="row"><button class="btn main" type="button" data-do="on">Turn on alerts</button></div>`:''}
-<div class="row tabs">${tab('qibla','Qibla')}${tab('set','Settings')}</div>
+${live()||p.azaan||canAlert?`<div class="row">${live()?'<span class="ok">✓ Alerts on</span>':canAlert?'<button class="btn main" type="button" data-do="on">Turn on alerts</button>':''}${p.azaan?'<span class="ok">✓ Azaan on</span>':''}</div>`:''}
+<div class="row tabs">${tab('qibla','Qibla')}${tab('azaan','Azaan')}${tab('set','Settings')}</div>
 ${canAlert||!N.ready?'':`<p>${ios?'For alerts, open My Quran from its icon on the Home Screen.':'This browser cannot show alerts.'}</p>`}`;
 }
 function settings(){
   if(view==='city')return `<div class="set"><label class="q"><b>Type your city</b><input id="nzCity" type="search" autocomplete="off" placeholder="For example: Lahore"></label><div class="q"><div class="pick" id="nzHits"></div><div class="row" style="margin-bottom:4px">${btn('back','Close')}</div></div></div>`;
   if(!open||!p||!p.asr)return '';
   if(open==='qibla')return qibla();
+  if(open==='azaan')return azaan();
   const c=core();
   return `<div class="set"><div class="q"><b>Place</b><small>${esc(p.label)}</small><div class="row">${btn('here','Use my location')}${btn('city','Choose a city')}</div></div>
 <div class="q"><b>Asr time</b><div class="pick">${[[2,'Hanafi (later)'],[1,"Shafi'i, Maliki, Hanbali (earlier)"]].map(([v,t])=>btn('asr',t,`data-v="${v}" aria-pressed="${c.asr===v}"`)).join('')}</div></div>
@@ -328,6 +330,17 @@ async function compass(){
   }catch(x){state='no';needle()}
 }
 
+// ----- azaan: the sound and the bar with the Stop button are in azaan.js -----
+const AZ=window.Azaan;
+function azaan(){
+  const phone=ios||matchMedia('(pointer:coarse)').matches;
+  return `<div class="set"><div class="q"><b>Azaan at every namaz</b><p>${phone?'When a namaz time comes and My Quran is open, the azaan plays by itself.':'Keep My Quran open. It can be behind other windows. The azaan plays by itself at every namaz time.'}</p>
+<div class="row">${p.azaan?`<span class="ok">✓ Azaan on</span>${btn('azoff','Turn off the azaan')}`:`<button class="btn main" type="button" data-do="azon">Turn on the azaan (${AZ.MB} MB)</button>`}</div></div>
+<div class="q"><b>Listen</b><div class="row">${btn('hear',N.NAMES[0],'data-v="0"')}${btn('hear',FIVE.slice(1).map(k=>N.NAMES[k]).join(', '),'data-v="2"')}</div>
+<p>When My Quran is closed, only the alert comes, with its normal sound. ${phone?'Tap':'Click'} the alert to hear the azaan.${live()||!canAlert?'':' For this, tap <b>Turn on alerts</b> above.'}</p>
+${phone?'<p>If your phone is on silent, the azaan makes no sound.</p>':''}${live()?'<p>If a bell above is off, that azaan is off too.</p>':''}</div></div>`;
+}
+
 // ----- plan: the parts, the day and the count are in plan.js -----
 const PL=window.Plan,plTop=$('plTop'),plSet=$('plSet'),plMsg=$('plMsg');let plOpen=false,plSeen='';
 const RING=SVG('<circle cx="12" cy="12" r="8.5"/>'),DONE=SVG('<circle cx="12" cy="12" r="9.4" fill="currentColor" stroke="none"/><path d="M7.8 12.4l2.8 2.8 5.6-6" stroke="var(--card)" stroke-width="2.2"/>');
@@ -377,7 +390,7 @@ const HOW=ios?'Alerts are blocked. On your iPhone open <b>Settings</b> → <b>No
 function show(what){
   open=open===what?'':what;view='';removeEventListener(COMPASS,turned);state='';
   if(open==='qibla')compass();draw();
-  if(open==='qibla')set.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  if(open==='qibla'||open==='azaan')set.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 }
 const act={
   here(){
@@ -399,6 +412,14 @@ const act={
   bell(b){const k=+b.dataset.v,o=core().off;p.off=o.includes(k)?o.filter(x=>x!==k):[...o,k];changed()},
   set(){show('set')},
   qibla(){show('qibla')},
+  azaan(){show('azaan')},
+  hear(b){AZ.start(+b.dataset.v,0,'tap')},
+  async azon(b){
+    b.disabled=true;
+    try{await AZ.save((n,all)=>{b.textContent=`Saving… ${n} of ${all}`});p.azaan=1;say('');changed()}
+    catch(e){say('The azaan could not be saved. Check the internet and try again.');draw()}
+  },
+  azoff(){p.azaan=0;AZ.stop();changed()},
   async on(b){
     const answer=Notification.requestPermission(); // iPhone only asks when this comes straight after the tap
     b.disabled=true;say('Turning on alerts…');

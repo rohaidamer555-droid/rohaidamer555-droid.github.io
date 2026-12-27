@@ -157,7 +157,10 @@ async function arrived(e){
   let m={};try{m=e.data.json()}catch(x){}
   const s=await load().catch(()=>({})),t=(m.t||0)*1000,reg=self.registration,a=await wordsFor(m,t,s.p);
   const old=await reg.getNotifications().catch(()=>[]),kind=m.k===READ?'read':'namaz',tag=kind+'-'+(m.test?Date.now():m.t);
-  await reg.showNotification(a.title,{body:a.body,icon:'/icon-192.png',tag});
+  // with the azaan on, a tap on the alert plays it (sw.js and azaan.js use `data`: which namaz, and its time)
+  const azaan=s.p&&s.p.azaan&&kind==='namaz'?{k:m.test?2:m.k,t:m.test?Date.now():t}:null;
+  await reg.showNotification(a.title,{body:a.body+(azaan?' Tap to hear the azaan.':''),icon:'/icon-192.png',tag,data:azaan});
+  if(azaan&&!m.test)for(const w of await self.clients.matchAll({type:'window',includeUncontrolled:true}))w.postMessage({azaan:'look'}); // an open page may be asleep behind other windows
   // keep only the newest alert on the screen, but a reminder never pushes away a namaz alert that has just come
   const justCame=n=>{const [k,at]=n.tag.split('-');return k!==kind&&Math.abs(t-at*1000)<30*MIN};
   for(const n of old)if(n.tag!==tag&&!justCame(n))n.close();

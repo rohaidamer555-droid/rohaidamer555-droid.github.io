@@ -1,8 +1,8 @@
 // My Quran: offline support for the home page and every surah under it.
 // Each surah keeps its own saved copies (e.g. 'kahf-shell', 'kahf-audio-v1'); this worker reads from all of them.
-importScripts('/namaz.js?v=3','/plan.js?v=1'); // when one of these files changes, raise its number here and in the pages that use it: phones then take the new one at once
+importScripts('/namaz.js?v=4','/plan.js?v=1'); // when one of these files changes, raise its number here and in the pages that use it: phones then take the new one at once
 const HOME='home-shell';
-const CODE=['/namaz.js','/plan.js','/qibla.js'];
+const CODE=['/namaz.js','/plan.js','/qibla.js','/azaan.js'];
 const CORE=['/','/index.html',...CODE,'/namaz-cities.json','/amiri-quran.woff2','/amiri-bold-ar.woff2','/amiri-bold-lat.woff2','/icon-180.png','/icon-192.png','/manifest.webmanifest'];
 const SURAH={'surahfatiha':'fat','quran-chapter-2-':'baq','surahkahf':'kahf','surahmaryam':'mar','surahyaseen':'yas','surahrahman':'rah','surahwaqiah':'waq','surahmulk':'mulk','surahmuzzammil':'muz','shortsurahs':'short'};
 self.addEventListener('install',e=>{e.waitUntil(caches.open(HOME).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
@@ -36,7 +36,12 @@ self.addEventListener('fetch',e=>{
 self.addEventListener('push',e=>e.waitUntil(Namaz.arrived(e)));
 self.addEventListener('pushsubscriptionchange',e=>e.waitUntil(Namaz.check(self.registration).catch(()=>{})));
 self.addEventListener('notificationclick',e=>{
-  e.notification.close();
+  const azaan=e.notification.data;e.notification.close(); // set when a tap should play the azaan: {k: which namaz, t: its time}
+  const note=azaan?caches.open('namaz-data').then(c=>c.put('/azaan-tap.json',new Response(JSON.stringify(azaan)))).catch(()=>{}):0; // azaan.js reads it
   const mine=c=>{const t=new URL(c.url).pathname.split('/')[1]||'';return !t||t==='index.html'||!!SURAH[t]};
-  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(w=>{const c=w.find(mine);return c?c.focus():self.clients.openWindow('/')}));
+  const show=self.clients.matchAll({type:'window',includeUncontrolled:true}).then(w=>{
+    const c=w.find(mine);if(!c)return self.clients.openWindow('/');
+    if(azaan)c.postMessage({azaan:'tap'});return c.focus();
+  });
+  e.waitUntil(Promise.all([note,show]));
 });
