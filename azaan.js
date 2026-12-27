@@ -2,9 +2,12 @@
 // While the app is open, the azaan plays by itself when a namaz time comes. While it is closed, a phone allows only the alert; a tap on the alert opens the app and plays the azaan.
 self.Azaan=(()=>{
 'use strict';
-const BOX='azaan-v1',LAST='azaan-last',MIN=6e4,MB=6,ALL=[0,2,3,4,5];
-// Fajr has its own azaan, with As-salatu khayrun minan-nawm. The other four share one.
-const FAJR='/azaan/fajr.mp3',REST='/azaan/azaan.mp3',file=k=>k===0?FAJR:REST;
+const BOX='azaan-v1',LAST='azaan-last',MIN=6e4,ALL=[0,2,3,4,5];
+// Two recordings to choose from; `voice` in the settings says which one. Fajr has its own azaan, with As-salatu khayrun minan-nawm. The other four share one.
+const SETS={
+  makkah:{name:'Makkah',mb:6,files:['/azaan/fajr.mp3','/azaan/azaan.mp3']},
+  doha:{name:'Doha',mb:4,files:['/azaan/doha-fajr.mp3','/azaan/doha.mp3']}};
+const chosen=()=>SETS[(place()||{}).voice]||SETS.makkah;
 const aud=new Audio();aud.preload='auto'; // not 'none': Safari then loads the sound only after a second tap
 let bar=null,cur=null,run=0,playing=false,over=null,awake=null,minute=0;
 const place=()=>{try{return JSON.parse(localStorage.getItem('namaz'))}catch(e){return null}};
@@ -12,15 +15,15 @@ const place=()=>{try{return JSON.parse(localStorage.getItem('namaz'))}catch(e){r
 const kind=t=>{try{navigator.audioSession.type=t}catch(e){}};
 
 async function sound(k){
-  const c=await caches.open(BOX),f=file(k);let r=await c.match(f);
+  const c=await caches.open(BOX),f=chosen().files[k?1:0];let r=await c.match(f);
   if(!r){r=await fetch(f);if(!r.ok)throw new Error('azaan '+r.status);await c.put(f,r.clone()).catch(()=>{})}
   return URL.createObjectURL(await r.blob());
 }
-// keeps both on this device, so they also play without internet
-async function save(tick){
+// keeps both files of one recording on this device, so they also play without internet
+async function save(tick,which){
   try{await navigator.storage.persist()}catch(e){}
   const c=await caches.open(BOX);let n=0;
-  for(const f of [FAJR,REST]){tick(n,2);if(!await c.match(f)){const r=await fetch(f,{cache:'reload'});if(!r.ok)throw new Error('azaan '+r.status);await c.put(f,r)}n++}
+  for(const f of (SETS[which]||chosen()).files){tick(n,2);if(!await c.match(f)){const r=await fetch(f,{cache:'reload'});if(!r.ok)throw new Error('azaan '+r.status);await c.put(f,r)}n++}
 }
 
 // ---------- the bar at the bottom of the screen, with a button to stop ----------
@@ -33,7 +36,7 @@ function show(what){
     const s=document.createElement('style');s.textContent=CSS;bar=document.createElement('div');bar.className='azb';bar.setAttribute('role','status');document.body.append(s,bar);
     bar.addEventListener('click',e=>{const b=e.target.closest('button');if(b)b.dataset.play?play(true):stop()});
   }
-  const name=Namaz.NAMES[cur.k],title=cur.t||cur.k===0?name+' azaan':'Azaan',line={wait:'Loading…',on:cur.t?Namaz.clock(cur.t,place()||{}):'Playing',tap:name+' time has started.',none:'The azaan did not load. Check the internet.'}[what];
+  const name=Namaz.NAMES[cur.k],title=cur.t||cur.k===0?name+' azaan':'Azaan',line={wait:'Loading…',on:cur.t?Namaz.clock(cur.t,place()||{}):cur.by,tap:name+' time has started.',none:'The azaan did not load. Check the internet.'}[what];
   bar.innerHTML=`<div><b>${title}</b>${line}</div>${what==='tap'?'<button type="button" class="do" data-play="1">Play</button><button type="button" aria-label="Close">✕</button>':what==='none'?'<button type="button">Close</button>':'<button type="button" class="do">Stop</button>'}`;
   bar.hidden=false;
 }
@@ -42,7 +45,7 @@ function show(what){
 // how: 'tap' = somebody asked for it, 'self' = it starts by itself, 'offer' = only show the bar with a Play button.
 // The promise ends when the sound is over or was stopped.
 async function start(k,t,how){
-  stop();const my=run;cur={k,t};if(how==='tap')show('wait');
+  stop();const my=run;cur={k,t,by:chosen().name};if(how==='tap')show('wait');
   try{
     const u=await sound(k);if(my!==run)return;
     URL.revokeObjectURL(aud.src);aud.src=u;if(how==='offer')show('tap');else await play(how==='tap');
@@ -104,5 +107,5 @@ setInterval(()=>{
   if(looks){looks--;note().catch(()=>{}).then(()=>{if(!cur)look(true)})}else if(now)look();
 },1000);
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{const a=e.data&&e.data.azaan;if(a==='look')look();else if(a==='tap')opened()});
-return {MB,start,stop,save};
+return {SETS,start,stop,save};
 })();

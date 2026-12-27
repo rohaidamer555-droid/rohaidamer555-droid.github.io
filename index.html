@@ -93,6 +93,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
 .q>b{display:block;font-size:15px;font-weight:600}
 .pick{display:grid;gap:8px;margin-top:10px}
 .pick .btn{min-height:44px;font-size:14px;border-radius:14px;text-align:left;padding:6px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;white-space:normal}
+.two{grid-template-columns:1fr 1fr}.two .btn{justify-content:center}
 .q .btn[aria-pressed=true]{border-color:var(--gold);background:var(--hl)}
 .nz select,.nz input{font:inherit;font-size:16px;color:inherit;width:100%;min-height:44px;margin-top:8px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 .adj{display:grid;grid-template-columns:1fr 44px 74px 44px;align-items:center;text-align:center;margin-top:6px;font-size:14px}
@@ -128,11 +129,11 @@ footer{color:var(--soft);font-size:13px;text-align:center;padding:30px 0 calc(30
 <main class="wrap"><section class="nz" id="nz" aria-label="Namaz times"><div id="nzTop"></div><p id="nzMsg" role="status" hidden></p><div id="nzSet"></div></section>
 <section class="nz" id="pl" aria-label="Daily Baqarah plan" hidden><div id="plTop"></div><p id="plMsg" role="status" hidden></p><div id="plSet"></div></section>
 <div class="list" id="list"></div></main>
-<footer class="wrap">Arabic text and word-by-word data: Quran.com · Recitation: Mishary Rashid Alafasy · English audio: Ibrahim Walk · Urdu audio: Shamshad Ali Khan · Transliteration and meaning: AlQuran.cloud · City positions: GeoNames and Open-Meteo · Compass correction: World Magnetic Model 2025 (NOAA) · Azaan: Makkah, from archive.org</footer>
+<footer class="wrap">Arabic text and word-by-word data: Quran.com · Recitation: Mishary Rashid Alafasy · English audio: Ibrahim Walk · Urdu audio: Shamshad Ali Khan · Transliteration and meaning: AlQuran.cloud · City positions: GeoNames and Open-Meteo · Compass correction: World Magnetic Model 2025 (NOAA) · Azaan: Makkah and Doha, from archive.org</footer>
 <script src="/namaz.js?v=4"></script>
 <script src="/plan.js?v=1"></script>
 <script src="/qibla.js?v=1"></script>
-<script src="/azaan.js?v=1"></script>
+<script src="/azaan.js?v=2"></script>
 <script>
 {
 const S=[
@@ -266,7 +267,8 @@ function settings(){
   if(open==='qibla')return qibla();
   if(open==='azaan')return azaan();
   const c=core();
-  return `<div class="set"><div class="q"><b>Place</b><small>${esc(p.label)}</small><div class="row">${btn('here','Use my location')}${btn('city','Choose a city')}</div></div>
+  return `<div class="set">${sounds()}${p.azaan?'':'<div class="q"><small>The azaan is off now. To turn it on, tap <b>Azaan</b> above.</small></div>'}
+<div class="q"><b>Place</b><small>${esc(p.label)}</small><div class="row">${btn('here','Use my location')}${btn('city','Choose a city')}</div></div>
 <div class="q"><b>Asr time</b><div class="pick">${[[2,'Hanafi (later)'],[1,"Shafi'i, Maliki, Hanbali (earlier)"]].map(([v,t])=>btn('asr',t,`data-v="${v}" aria-pressed="${c.asr===v}"`)).join('')}</div></div>
 <label class="q"><b>Fajr and Isha rule</b><small>Choose the rule your masjid uses.</small><select id="nzRule">${Object.entries(N.RULES).map(([k,r])=>`<option value="${k}"${k===c.rule?' selected':''}>${esc(r.name)}</option>`).join('')}</select></label>
 <div class="q"><b>Match your masjid</b><small>Is your masjid's time a little different? Add or take away minutes.</small>${FIVE.map(k=>`<div class="adj"><span>${N.NAMES[k]}</span>${btn('adj','−',`data-v="${k}" data-by="-1" aria-label="${N.NAMES[k]} one minute earlier"`)}<output>${c.adj[k]>0?'+':''}${c.adj[k]} min</output>${btn('adj','+',`data-v="${k}" data-by="1" aria-label="${N.NAMES[k]} one minute later"`)}</div>`).join('')}</div>
@@ -331,13 +333,17 @@ async function compass(){
 }
 
 // ----- azaan: the sound and the bar with the Stop button are in azaan.js -----
-const AZ=window.Azaan;
+const AZ=window.Azaan,SOUNDS=(AZ||{}).SETS||{makkah:{name:'Makkah',mb:6}};let want='';
+const voice=()=>SOUNDS[p.voice]?p.voice:'makkah';
+// choose a recording and listen to it; stands in Settings and in the azaan part
+const sounds=()=>`<div class="q"><b>Choose the azaan</b><div class="pick two">${Object.entries(SOUNDS).map(([v,s])=>btn('voice',s.name,`data-v="${v}" aria-pressed="${v===voice()}"`)).join('')}</div>
+<div class="row"><small>Listen:</small>${btn('hear',N.NAMES[0],'data-v="0"')}${btn('hear',FIVE.slice(1).map(k=>N.NAMES[k]).join(', '),'data-v="2"')}</div></div>`;
 function azaan(){
   const phone=ios||matchMedia('(pointer:coarse)').matches;
   return `<div class="set"><div class="q"><b>Azaan at every namaz</b><p>${phone?'When a namaz time comes and My Quran is open, the azaan plays by itself.':'Keep My Quran open. It can be behind other windows. The azaan plays by itself at every namaz time.'}</p>
-<div class="row">${p.azaan?`<span class="ok">✓ Azaan on</span>${btn('azoff','Turn off the azaan')}`:`<button class="btn main" type="button" data-do="azon">Turn on the azaan (${AZ.MB} MB)</button>`}</div></div>
-<div class="q"><b>Listen</b><div class="row">${btn('hear',N.NAMES[0],'data-v="0"')}${btn('hear',FIVE.slice(1).map(k=>N.NAMES[k]).join(', '),'data-v="2"')}</div>
-<p>When My Quran is closed, only the alert comes, with its normal sound. ${phone?'Tap':'Click'} the alert to hear the azaan.${live()||!canAlert?'':' For this, tap <b>Turn on alerts</b> above.'}</p>
+<div class="row">${p.azaan?`<span class="ok">✓ Azaan on</span>${btn('azoff','Turn off the azaan')}`:`<button class="btn main" type="button" data-do="azon">Turn on the azaan (${SOUNDS[voice()].mb} MB)</button>`}</div></div>
+${sounds()}
+<div class="q"><p>When My Quran is closed, only the alert comes, with its normal sound. ${phone?'Tap':'Click'} the alert to hear the azaan.${live()||!canAlert?'':' For this, tap <b>Turn on alerts</b> above.'}</p>
 ${phone?'<p>If your phone is on silent, the azaan makes no sound.</p>':''}${live()?'<p>If a bell above is off, that azaan is off too.</p>':''}</div></div>`;
 }
 
@@ -416,10 +422,19 @@ const act={
   hear(b){AZ.start(+b.dataset.v,0,'tap')},
   async azon(b){
     b.disabled=true;
-    try{await AZ.save((n,all)=>{b.textContent=`Saving… ${n} of ${all}`});p.azaan=1;say('');changed()}
+    try{await AZ.save((n,all)=>{b.textContent=`Saving… ${n} of ${all}`},voice());p.azaan=1;say('');changed()}
     catch(e){say('The azaan could not be saved. Check the internet and try again.');draw()}
   },
   azoff(){p.azaan=0;AZ.stop();changed()},
+  async voice(b){ // when the azaan is on, the new recording is saved first, so that it also plays without internet
+    const v=b.dataset.v;AZ.stop();want=v;
+    if(p.azaan&&v!==voice()){
+      b.disabled=true;
+      try{await AZ.save((n,all)=>{b.textContent=`Saving… ${n} of ${all}`},v)}
+      catch(e){if(want===v){say(`The ${SOUNDS[v].name} azaan could not be saved. Check the internet and try again.`);draw()}return}
+    }
+    if(want===v){p.voice=v;say('');remember();draw()} // not if another one was tapped meanwhile
+  },
   async on(b){
     const answer=Notification.requestPermission(); // iPhone only asks when this comes straight after the tap
     b.disabled=true;say('Turning on alerts…');
