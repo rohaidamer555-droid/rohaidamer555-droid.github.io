@@ -2,7 +2,8 @@
 // Each surah keeps its own saved copies (e.g. 'kahf-shell', 'kahf-audio-v1'); this worker reads from all of them.
 importScripts('/namaz.js?v=3','/plan.js?v=1'); // when one of these files changes, raise its number here and in the pages that use it: phones then take the new one at once
 const HOME='home-shell';
-const CORE=['/','/index.html','/namaz.js','/plan.js','/namaz-cities.json','/amiri-quran.woff2','/amiri-bold-ar.woff2','/amiri-bold-lat.woff2','/icon-180.png','/icon-192.png','/manifest.webmanifest'];
+const CODE=['/namaz.js','/plan.js','/qibla.js'];
+const CORE=['/','/index.html',...CODE,'/namaz-cities.json','/amiri-quran.woff2','/amiri-bold-ar.woff2','/amiri-bold-lat.woff2','/icon-180.png','/icon-192.png','/manifest.webmanifest'];
 const SURAH={'surahfatiha':'fat','quran-chapter-2-':'baq','surahkahf':'kahf','surahmaryam':'mar','surahyaseen':'yas','surahrahman':'rah','surahwaqiah':'waq','surahmulk':'mulk','surahmuzzammil':'muz','shortsurahs':'short'};
 self.addEventListener('install',e=>{e.waitUntil(caches.open(HOME).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(self.clients.claim())});
@@ -18,7 +19,7 @@ self.addEventListener('fetch',e=>{
     e.respondWith(caches.match(req,{ignoreSearch:true}).then(hit=>hit||fetch(req).then(r=>{if(r.ok&&r.status===200){const cp=r.clone();caches.open(k+'-audio-v1').then(c=>c.put(url.pathname,cp))}return r})));
     return;
   }
-  const code=url.pathname==='/namaz.js'||url.pathname==='/plan.js';
+  const code=CODE.includes(url.pathname);
   if(req.mode==='navigate'||code){
     // pages, and the code they need: fresh when online (so new things show at once), saved copy when offline
     e.respondWith(fetch(req).then(r=>{if(r.ok&&r.status===200){const cp=r.clone();caches.open(store).then(c=>c.put(code?url.pathname:req,cp))}return r})

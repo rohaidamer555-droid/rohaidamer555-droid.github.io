@@ -98,6 +98,21 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
 .adj{display:grid;grid-template-columns:1fr 44px 74px 44px;align-items:center;text-align:center;margin-top:6px;font-size:14px}
 .adj span{text-align:left}
 .adj .btn{width:44px;height:40px;padding:0;font-size:20px;line-height:1;border-radius:12px}
+/* the buttons that open a part under the card; the open one is marked */
+#nzSet{scroll-margin:calc(10px + env(safe-area-inset-top)) 0 calc(26px + env(safe-area-inset-bottom))}
+.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+.tabs .btn{min-height:44px;padding:0 6px;font-size:14px;border-radius:14px}
+.tabs .btn[aria-expanded=true]{border-color:var(--gold);background:var(--hl)}
+/* Qibla: the ring turns with the phone, the small arrow above it is the top of the phone */
+.qb{text-align:center}
+.qb svg{display:block;width:100%;max-width:264px;margin:0 auto;font:600 17px -apple-system,system-ui,'Segoe UI',sans-serif}
+.qb svg text{text-anchor:middle;fill:var(--soft)}
+.qb .ring{fill:none;stroke:var(--line);stroke-width:2}
+.qb .tick{stroke:var(--soft);stroke-width:1.6;opacity:.55}
+.qb .way{fill:none;stroke:var(--gold);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.qb .top{fill:var(--soft)}.qb .still .top{visibility:hidden}
+.qb .face .ring{stroke:var(--gold);stroke-width:5}.qb .face .top{fill:var(--gold)}
+#qbTurn{display:block;margin-top:4px;font:700 26px/1.25 Amiri,serif;font-variant-numeric:lining-nums tabular-nums}
 footer{color:var(--soft);font-size:13px;text-align:center;padding:30px 0 calc(30px + env(safe-area-inset-bottom))}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -113,9 +128,10 @@ footer{color:var(--soft);font-size:13px;text-align:center;padding:30px 0 calc(30
 <main class="wrap"><section class="nz" id="nz" aria-label="Namaz times"><div id="nzTop"></div><p id="nzMsg" role="status" hidden></p><div id="nzSet"></div></section>
 <section class="nz" id="pl" aria-label="Daily Baqarah plan" hidden><div id="plTop"></div><p id="plMsg" role="status" hidden></p><div id="plSet"></div></section>
 <div class="list" id="list"></div></main>
-<footer class="wrap">Arabic text and word-by-word data: Quran.com · Recitation: Mishary Rashid Alafasy · English audio: Ibrahim Walk · Urdu audio: Shamshad Ali Khan · Transliteration and meaning: AlQuran.cloud · City positions: GeoNames and Open-Meteo</footer>
+<footer class="wrap">Arabic text and word-by-word data: Quran.com · Recitation: Mishary Rashid Alafasy · English audio: Ibrahim Walk · Urdu audio: Shamshad Ali Khan · Transliteration and meaning: AlQuran.cloud · City positions: GeoNames and Open-Meteo · Compass correction: World Magnetic Model 2025 (NOAA)</footer>
 <script src="/namaz.js?v=3"></script>
 <script src="/plan.js?v=1"></script>
+<script src="/qibla.js?v=1"></script>
 <script>
 {
 const S=[
@@ -210,7 +226,7 @@ addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 }
 </script>
 <script>
-// ---------- namaz card: next namaz, timer, today's times, alerts. Below it the plan card: five parts of Surah Baqarah a day ----------
+// ---------- namaz card: next namaz, timer, today's times, alerts, Qibla. Below it the plan card: five parts of Surah Baqarah a day ----------
 {
 const $=id=>document.getElementById(id),N=Namaz,face=$('nzTop'),msg=$('nzMsg'),set=$('nzSet');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -221,12 +237,13 @@ const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='Mac
 const canAlert=N.ready&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const live=()=>on&&canAlert&&Notification.permission==='granted';
 const zone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone;
-let p=null,on=false,al={},open=false,view='',cur=null,seen='',cities=null,wait=0,checked=0,minute=0;
+let p=null,on=false,al={},open='',view='',cur=null,seen='',cities=null,wait=0,checked=0,minute=0;
 try{p=JSON.parse(localStorage.getItem('namaz'));on=localStorage.getItem('namaz-on')==='1'}catch(e){}
 const core=()=>({lat:p.lat,lng:p.lng,tz:p.tz,rule:p.rule,asr:p.asr,clock:p.clock||N.usual(),adj:p.adj||[0,0,0,0,0,0],off:p.off||[]});
 const remember=()=>{try{localStorage.setItem('namaz',JSON.stringify(p));localStorage.setItem('namaz-on',on?'1':'0')}catch(e){}};
 const say=(html,keep)=>{msg.hidden=!html;msg.innerHTML=html||'';msg.dataset.keep=keep?1:''};
 const btn=(what,text,more='')=>`<button class="btn" type="button" data-do="${what}" ${more}>${text}</button>`;
+const tab=(what,text)=>btn(what,text,`aria-expanded="${open===what}"`);
 const TEST=btn('test','Send a test alert');
 
 function card(){
@@ -238,12 +255,14 @@ function card(){
 <div class="five">${FIVE.map(k=>{const t=cur.today[k],now=cur.current&&cur.current===t;return `<div class="${t===x?'nxt':now?'cur':t.t<=ms?'past':''}">${N.NAMES[k]}<time>${at(t.t)}</time>${live()?`<button class="bell" type="button" data-do="bell" data-v="${k}" aria-pressed="${!core().off.includes(k)}" aria-label="${N.NAMES[k]} alert">${core().off.includes(k)?MUTE:BELL}</button>`:''}</div>`}).join('')}</div>
 <p>${cur.current?`<i>Now: ${N.NAMES[cur.current.k]}, since ${at(cur.current.t)}</i><br>`:''}<i>Sunrise ${at(cur.today[1].t)}</i> · <i>${esc(p.label)}</i></p>
 ${zone()!==p.dev?`<p>Your time zone has changed.</p><div class="row">${btn('here','Update my place')}</div>`:''}
-<div class="row">${live()?'<span class="ok">✓ Alerts on</span>':canAlert?`<button class="btn main" type="button" data-do="on">Turn on alerts</button>`:''}${btn('set',open?'Close settings':'Settings',`aria-expanded="${open}"`)}</div>
+${live()?'<div class="row"><span class="ok">✓ Alerts on</span></div>':canAlert?`<div class="row"><button class="btn main" type="button" data-do="on">Turn on alerts</button></div>`:''}
+<div class="row tabs">${tab('qibla','Qibla')}${tab('set','Settings')}</div>
 ${canAlert||!N.ready?'':`<p>${ios?'For alerts, open My Quran from its icon on the Home Screen.':'This browser cannot show alerts.'}</p>`}`;
 }
 function settings(){
   if(view==='city')return `<div class="set"><label class="q"><b>Type your city</b><input id="nzCity" type="search" autocomplete="off" placeholder="For example: Lahore"></label><div class="q"><div class="pick" id="nzHits"></div><div class="row" style="margin-bottom:4px">${btn('back','Close')}</div></div></div>`;
   if(!open||!p||!p.asr)return '';
+  if(open==='qibla')return qibla();
   const c=core();
   return `<div class="set"><div class="q"><b>Place</b><small>${esc(p.label)}</small><div class="row">${btn('here','Use my location')}${btn('city','Choose a city')}</div></div>
 <div class="q"><b>Asr time</b><div class="pick">${[[2,'Hanafi (later)'],[1,"Shafi'i, Maliki, Hanbali (earlier)"]].map(([v,t])=>btn('asr',t,`data-v="${v}" aria-pressed="${c.asr===v}"`)).join('')}</div></div>
@@ -255,10 +274,59 @@ ${live()?`<div class="q"><b>Alerts</b><small>Tap a bell above to turn one alert 
 }
 const spot=()=>{const f=document.activeElement;return f&&f.dataset&&f.dataset.do?`[data-do="${f.dataset.do}"]`+(f.dataset.v?`[data-v="${f.dataset.v}"]`:'')+(f.dataset.by?`[data-by="${f.dataset.by}"]`:''):''};
 function put(el,html){const f=el.contains(document.activeElement)?spot():'';el.innerHTML=html;if(f){const b=el.querySelector(f);if(b)b.focus()}}
-function draw(all=true){const h=card();if(h!==seen){seen=h;put(face,h)}if(all)put(set,settings());left();drawPlan(all)}
+function draw(all=true){const h=card();if(h!==seen){seen=h;put(face,h)}if(all){put(set,settings());needle()}left();drawPlan(all)}
 function left(){const el=$('nzLeft');if(!el)return;const s=Math.max(0,Math.ceil((cur.next.t-Date.now())/1000)),z=n=>String(n).padStart(2,'0');el.textContent=Math.floor(s/3600)+':'+z(Math.floor(s/60)%60)+':'+z(s%60)}
 // once a second the timer moves; once a minute (namaz times are whole minutes) the whole card is looked at again
 function tick(){const m=Math.floor(Date.now()/6e4);if(m!==minute){minute=m;draw(false)}else left()}
+
+// ----- Qibla: the maths is in qibla.js -----
+// state of the compass: 'wait' (starting), 'on', 'weak' (not exact), 'lost' (it must be moved first), 'none' (this device has no compass), 'no' (not allowed)
+const QB=window.Qibla;let state='',ring=0,facing=false,last=0,starting=0,asleep=false;
+const FLAT='Hold the phone flat. Keep it away from metal and magnets.',NOTE={wait:FLAT,on:FLAT,
+ weak:'The compass is not exact now. Move the phone in the air like the number 8.',
+ lost:'Move the phone in the air like the number 8. This wakes up the compass.',
+ none:'This device has no compass. In the picture, north is at the top. On your phone, the picture turns with you.',
+ no:'The compass is not allowed, so the picture stands still, with north at the top. To allow it: close My Quran fully, open it again, tap <b>Qibla</b>, then <b>Allow</b>.'};
+const COMPASS='ondeviceorientationabsolute' in window?'deviceorientationabsolute':'deviceorientation';
+const aim=()=>QB.from(p.lat,p.lng),turns=()=>state==='on'||state==='weak';
+const rough=()=>!/^(Near |Your location$)/.test(p.label)&&km(p.lat,p.lng,...QB.KAABA)<60; // the middle of a city is not exact enough when the Kaaba is this near
+function qibla(){
+  const b=aim();
+  return `<div class="set"><div class="q qb"><svg viewBox="-120 -134 240 247" id="qbPic" role="img" aria-label="The Qibla is ${QB.word(b)}, ${Math.round(b)} degrees from north"><path class="top" d="M0 -114L-9 -130H9z"/>
+<g id="qbRing"><circle class="ring" r="94"/>${[...Array(24)].map((_,i)=>i%6?`<path class="tick" d="M0 -88V-${i%2?83:79}" transform="rotate(${i*15})"/>`:'').join('')}${['N','E','S','W'].map((c,i)=>`<text dy="6" data-at="${i*90}" data-r="70">${c}</text>`).join('')}
+<path class="way" transform="rotate(${b})" d="M0 34V-52M-13 -38L0 -53L13 -38"/><g data-at="${b}" data-r="94"><circle r="17" fill="var(--gold)"/><path d="M-9 -9H9V9H-9z" fill="#15181a"/><path d="M-9 -4.6H9" stroke="#e9c877" stroke-width="2.2"/></g></g></svg>
+<b id="qbTurn"></b><p id="qbNote"></p><p>Qibla from ${esc(p.label==='Your location'?'your place':p.label)}: ${Math.round(b)}° from north (${QB.word(b)})</p>
+${rough()?'<p>You are close to the Kaaba. Tap <b>Use my location</b> for the right direction.</p>':''}
+<div class="row" style="justify-content:center">${btn('here','Use my location')}</div></div></div>`;
+}
+// shows where the Kaaba is, for the way the phone points now
+function needle(){
+  const pic=$('qbPic');if(!pic)return;
+  const turn=$('qbTurn'),note=$('qbNote'),off=((aim()-ring)%360+540)%360-180;
+  facing=turns()&&Math.abs(off)<(facing?6:3); // a little slack, so it does not flicker
+  const by=turns()?ring:0;$('qbRing').setAttribute('transform',`rotate(${-by})`);
+  for(const x of pic.querySelectorAll('[data-at]'))x.setAttribute('transform',`rotate(${x.dataset.at}) translate(0 ${-x.dataset.r}) rotate(${by-x.dataset.at})`); // letters and Kaaba stay upright
+  pic.classList.toggle('face',facing);pic.classList.toggle('still',!turns());turn.classList.toggle('ok',facing);
+  const t=facing?'You are facing the Qibla':turns()?`Turn ${off>0?'right':'left'} ${Math.round(Math.abs(off))}°`:state==='wait'||state==='lost'?'Starting the compass…':'The Qibla is '+QB.word(aim());
+  if(t!==turn.textContent){turn.setAttribute('aria-live',facing?'polite':'off');turn.textContent=t}
+  if(note.dataset.s!==state){note.dataset.s=state;note.innerHTML=NOTE[state]}
+}
+function turned(e){
+  const iphone=typeof e.webkitCompassHeading==='number',sure=e.webkitCompassAccuracy;
+  if(iphone&&sure<0){asleep=true;if(turns()){state='lost';needle()}return}
+  if(!iphone&&(!e.absolute||e.alpha===null))return;
+  const way=(iphone?e.webkitCompassHeading:360-e.alpha)+((screen.orientation||{}).angle||0)+QB.drift(p.lat,p.lng); // where the top of the screen points, from true north
+  const now=Date.now();ring+=(((way-ring)%360+540)%360-180)*(turns()?Math.min(1,(now-last)/120):1);last=now; // follows softly, without jumps from 359 to 0
+  state=iphone&&sure>30?'weak':'on';needle();
+}
+async function compass(){
+  const E=window.DeviceOrientationEvent,ask=E&&E.requestPermission;state='wait';facing=asleep=false;clearTimeout(starting);
+  try{
+    if(ask&&await E.requestPermission()!=='granted'){state='no';return needle()} // iPhone only asks when this comes straight after the tap
+    if(E&&open==='qibla')addEventListener(COMPASS,turned);
+    starting=setTimeout(()=>{if(state==='wait'){state=asleep?'lost':'none';needle()}},E?2000:0);
+  }catch(x){state='no';needle()}
+}
 
 // ----- plan: the parts, the day and the count are in plan.js -----
 const PL=window.Plan,plTop=$('plTop'),plSet=$('plSet'),plMsg=$('plMsg');let plOpen=false,plSeen='';
@@ -305,6 +373,12 @@ async function sync(){
 }
 const HOW=ios?'Alerts are blocked. On your iPhone open <b>Settings</b> → <b>Notifications</b> → <b>My Quran</b> and turn on <b>Allow Notifications</b>.':matchMedia('(display-mode: standalone)').matches?'Alerts are blocked. Click <b>⋮</b> at the top right of this window, then <b>App Info</b>, and turn on <b>Notifications</b>.':'Alerts are blocked. Click the icon at the left of the web address, open the site settings, and allow <b>Notifications</b>.';
 
+// opens one part under the card and closes the other
+function show(what){
+  open=open===what?'':what;view='';removeEventListener(COMPASS,turned);state='';
+  if(open==='qibla')compass();draw();
+  if(open==='qibla')set.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+}
 const act={
   here(){
     if(!navigator.geolocation)return act.city();
@@ -323,7 +397,8 @@ const act={
   clock(b){p.clock=+b.dataset.v;changed()},
   adj(b){const c=core(),k=+b.dataset.v;p.adj=c.adj.map((m,i)=>i===k?Math.max(-60,Math.min(60,m+ +b.dataset.by)):m);changed()},
   bell(b){const k=+b.dataset.v,o=core().off;p.off=o.includes(k)?o.filter(x=>x!==k):[...o,k];changed()},
-  set(){open=!open;view='';draw()},
+  set(){show('set')},
+  qibla(){show('qibla')},
   async on(b){
     const answer=Notification.requestPermission(); // iPhone only asks when this comes straight after the tap
     b.disabled=true;say('Turning on alerts…');
